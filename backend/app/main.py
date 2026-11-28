@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select, func, text, or_
 from .config import settings
 from .db import Base, engine, get_db, SessionLocal
-from .models import Report, Status, Staff, AuditEvent, InternalNote, AdminUser, Attachment, InteragencyTransfer
-from .schemas import ReportCreate, ReportCreated, StatusUpdate, StaffCreate, AssignmentUpdate, NoteCreate
+from .models import Report, Status, Staff, AuditEvent, InternalNote, AdminUser, Attachment, InteragencyTransfer, ApplicantUpdate
+from .schemas import (ReportCreate, ReportCreated, StatusUpdate, StaffCreate, AssignmentUpdate, NoteCreate, ApplicantUpdateCreate, ApplicantUpdatePublish)
 
 app=FastAPI(title='Элдик Көзөмөл API',version='3.0.0',description='Система учёта обращений и внутреннего контроля. Не является государственной приёмной.')
 origins=[x.strip() for x in settings.cors_origins.split(',') if x.strip()]
@@ -192,8 +192,56 @@ def create_report(p:ReportCreate,db:Session=Depends(get_db)):
     r=Report(public_code=make_code(),**p.model_dump(),status=Status.new);db.add(r);db.commit();db.refresh(r)
     return {'public_code':r.public_code,'status':'new','message':'Обращение зарегистрировано. Сохраните номер для проверки статуса.','upload_token':public_upload_token(r.public_code)}
 @app.get('/api/v1/reports/{public_code}')
-def public_status(public_code:str,db:Session=Depends(get_db)):
-    r=find_report(db,public_code);return {'public_code':r.public_code,'status':r.status.value,'created_at':iso(r.created_at)}
+def public_status(public_code: str, db: Session = Depends(get_db)):
+    # Публичный endpoint возвращает только сведения, предназначенные заявителю.
+    # Внутренние заметки, ФИО сотрудников, аудит и вложения здесь не раскрываются.
+    r = find_report(db, public_code)
+
+    updates = db.scalars(
+        select(ApplicantUpdate)
+        .where(
+            ApplicantUpdate.report_id == r.id,
+            ApplicantUpdate.is_published == True,  # noqa: E712
+        )
+        .order_by(ApplicantUpdate.created_at.asc())
+    ).all()
+
+    public_updates = [
+        {
+            'id': item.id,
+            'update_type': item.update_type,
+            'message': item.message,
+            'created_at': iso(item.created_at),
+        }
+        for item in updates
+    ]
+
+    final_update = next(
+        (item for item in reversed(updates) if item.update_type == 'final'),
+        None,
+    )
+
+    # Показываем заявителю только подразделение, подтвердившее получение передачи.
+    accepted_transfer = db.scalar(
+        select(InteragencyTransfer)
+        .where(
+            InteragencyTransfer.report_id == r.id,
+            InteragencyTransfer.status == 'accepted',
+        )
+        .order_by(InteragencyTransfer.updated_at.desc())
+        .limit(1)
+    )
+
+    return {
+        'public_code': r.public_code,
+        'status': r.status.value,
+        'created_at': iso(r.created_at),
+        'updated_at': iso(r.updated_at),
+        'updates': public_updates,
+        'final_response': final_update.message if final_update else None,
+        'final_response_at': iso(final_update.created_at) if final_update else None,
+        'department': accepted_transfer.recipient_department if accepted_transfer else None,
+    }
 @app.post('/api/v1/reports/{public_code}/attachments')
 async def public_upload_attachment(
     public_code:str,
@@ -282,8 +330,28 @@ def detail(code:str,user:AdminUser=Depends(require_roles('viewer')),db:Session=D
     d['transfers']=d['transfer_history']
     return d
 @app.patch('/api/v1/admin/reports/{code}/status')
-def change_status(code:str,p:StatusUpdate,user:AdminUser=Depends(require_roles('operator')),db:Session=Depends(get_db)):
-    r=find_report(db,code);old=r.status.value;r.status=Status(p.status);audit(db,r,user.username,'Изменение статуса',f'{old} → {p.status}');db.commit();return {'public_code':code,'status':r.status.value}
+def change_status(code: str, p: StatusUpdate, user: AdminUser = Depends(require_roles('operator')), db: Session = Depends(get_db)):
+    r = find_report(db, code)
+    if p.status == 'closed':
+        final_exists = db.scalar(
+            select(ApplicantUpdate.id).where(
+                ApplicantUpdate.report_id == r.id,
+                ApplicantUpdate.update_type == 'final',
+                ApplicantUpdate.is_published == True,  # noqa: E712
+            ).limit(1)
+        )
+        if not final_exists:
+            raise HTTPException(
+                409,
+                'Нельзя закрыть обращение: сначала опубликуйте заявителю итоговый ответ.',
+            )
+
+    old = r.status.value
+    r.status = Status(p.status)
+    r.updated_at = now()
+    audit(db, r, user.username, 'Изменение статуса', f'{old} → {p.status}')
+    db.commit()
+    return {'public_code': code, 'status': r.status.value}
 @app.patch('/api/v1/admin/reports/{code}/workflow')
 def workflow(code:str,p:dict,user:AdminUser=Depends(require_roles('manager')),db:Session=Depends(get_db)):
     r=find_report(db,code)
@@ -311,6 +379,100 @@ def assign(code:str,p:AssignmentUpdate,user:AdminUser=Depends(require_roles('man
         r.assigned_staff_id=s.id;desc=f'Назначен исполнитель: {s.full_name}'
     else:r.assigned_staff_id=None;desc='Ответственный сотрудник снят'
     audit(db,r,user.username,'Назначение исполнителя',desc);db.commit();return {'assigned_staff_id':r.assigned_staff_id}
+@app.post('/api/v1/admin/reports/{code}/updates', status_code=201)
+def add_applicant_update(
+    code: str,
+    p: ApplicantUpdateCreate,
+    user: AdminUser = Depends(require_roles('operator')),
+    db: Session = Depends(get_db),
+):
+    report = find_report(db, code)
+    message = p.message.strip()
+    if len(message) < 3:
+        raise HTTPException(400, 'Сообщение должно содержать не менее 3 символов')
+
+    # Оператор может публиковать ход работы. Итоговый ответ — полномочие руководителя.
+    if p.update_type == 'final' and ROLES.get(user.role, 0) < ROLES['manager']:
+        raise HTTPException(403, 'Публиковать итоговый ответ может руководитель или администратор')
+
+    if p.update_type == 'final':
+        existing_final = db.scalar(
+            select(ApplicantUpdate.id).where(
+                ApplicantUpdate.report_id == report.id,
+                ApplicantUpdate.update_type == 'final',
+                ApplicantUpdate.is_published == True,  # noqa: E712
+            ).limit(1)
+        )
+        if existing_final:
+            raise HTTPException(
+                409,
+                'Опубликованный итоговый ответ уже существует. Снимите его с публикации перед заменой.',
+            )
+
+    update = ApplicantUpdate(
+        report_id=report.id,
+        update_type=p.update_type,
+        message=message,
+        author=user.username,
+        is_published=True,
+    )
+    db.add(update)
+    report.updated_at = now()
+    audit(
+        db,
+        report,
+        user.username,
+        'Публикация ответа заявителю' if p.update_type == 'final' else 'Обновление для заявителя',
+        f'Тип: {p.update_type}; опубликовано',
+    )
+    db.commit()
+    db.refresh(update)
+    return {
+        'id': update.id,
+        'update_type': update.update_type,
+        'message': update.message,
+        'is_published': update.is_published,
+        'created_at': iso(update.created_at),
+    }
+
+
+@app.patch('/api/v1/admin/reports/{code}/updates/{update_id}/publish')
+def publish_applicant_update(
+    code: str,
+    update_id: str,
+    p: ApplicantUpdatePublish,
+    user: AdminUser = Depends(require_roles('manager')),
+    db: Session = Depends(get_db),
+):
+    report = find_report(db, code)
+    update = db.scalar(
+        select(ApplicantUpdate).where(
+            ApplicantUpdate.id == update_id,
+            ApplicantUpdate.report_id == report.id,
+        )
+    )
+    if not update:
+        raise HTTPException(404, 'Обновление не найдено')
+
+    if not p.is_published and update.update_type == 'final' and report.status == Status.closed:
+        raise HTTPException(
+            409,
+            'Нельзя скрыть итоговый ответ, пока обращение закрыто. Сначала измените статус обращения.',
+        )
+
+    update.is_published = p.is_published
+    report.updated_at = now()
+    audit(
+        db,
+        report,
+        user.username,
+        'Изменение публикации ответа',
+        f'{update.update_type}: {"опубликовано" if p.is_published else "снято с публикации"}',
+    )
+    db.commit()
+    return {'ok': True, 'id': update.id, 'is_published': update.is_published}
+
+
 @app.post('/api/v1/admin/reports/{code}/notes')
 def add_note(code:str,p:dict,user:AdminUser=Depends(require_roles('operator')),db:Session=Depends(get_db)):
     body=str(p.get('body','')).strip()

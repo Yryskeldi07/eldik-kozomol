@@ -1,5 +1,6 @@
 import asyncio
 import os
+import re
 import html
 from typing import Any
 
@@ -41,11 +42,10 @@ BRAND = "<b>ЭЛДИК КӨЗӨМӨЛ</b>"
 
 LEGAL_WARNING = (
     "<b>⚖️ ПРАВОВОЕ ПРЕДУПРЕЖДЕНИЕ</b>\n\n"
-    "В соответствии со статьями 363–365 Уголовного кодекса Кыргызской Республики "
-    "за предусмотренные законом заведомо ложные сообщения и показания, а также "
-    "отдельные случаи отказа или уклонения от дачи показаний может наступать "
-    "уголовная ответственность. Закон предусматривает исключения, в том числе "
-    "право не свидетельствовать против себя, супруга(и) и близких родственников.\n\n"
+    "За заведомо ложные сообщения и показания в случаях, предусмотренных "
+    "законодательством Кыргызской Республики, может наступать ответственность. "
+    "При этом закон предусматривает гарантии и исключения, включая право не "
+    "свидетельствовать против себя и близких родственников.\n\n"
     "Сообщайте только известные вам факты. Отделяйте то, что вы лично видели, "
     "от предположений. Не создавайте доказательства и не обвиняйте людей без оснований.\n\n"
     "Это информационное предупреждение, а не юридическая консультация."
@@ -74,10 +74,22 @@ TEXT: dict[str, dict[str, str]] = {
         "home": "🏠 Главное меню",
         "cancel": "✖️ Отменить",
         "choose_category": "🗂 <b>Шаг 1 из 4. Категория</b>\nВыберите тему обращения:",
-        "region": "📍 <b>Шаг 2 из 4. Регион</b>\nУкажите область или город. Если не знаете или не хотите указывать — нажмите «Пропустить».",
+        "region": "📍 <b>Шаг 2 из 4. Регион</b>\nВыберите область или город республиканского значения Кыргызстана:",
         "district": "📍 <b>Шаг 3 из 4. Район</b>\nУкажите район или нажмите «Пропустить».",
         "skip": "Пропустить",
         "description": "📝 <b>Шаг 4 из 4. Описание</b>\n\nОпишите, что произошло. Минимум 30 символов. Укажите известные факты, даты и обстоятельства. Не добавляйте предположения как доказанные факты.",
+        "preview": "📋 <b>Проверьте обращение перед отправкой</b>\n\n<b>Категория:</b> {category}\n<b>Регион:</b> {region}\n<b>Район:</b> {district}\n\n<b>Описание:</b>\n{description}\n\nПосле подтверждения обращение будет передано на сервер.",
+        "confirm_send": "✅ Отправить обращение",
+        "edit_text": "✏️ Изменить описание",
+        "submit_cancelled": "Отправка отменена. Вы можете начать заново из главного меню.",
+        "invalid_text": "Отправьте текстовое сообщение. Для отмены используйте /cancel.",
+        "status_created": "📅 <b>Дата регистрации:</b> {date}",
+        "status_updated": "🕒 <b>Последнее обновление:</b> {date}",
+        "final_response_date": "📅 <b>Дата итогового ответа:</b> {date}",
+        "public_updates": "<b>Ход рассмотрения:</b>\n{updates}",
+        "final_response": "📨 <b>Ответ по обращению:</b>\n{answer}",
+        "no_updates": "Пока нет опубликованных обновлений по обращению.",
+        "department": "<b>Ответственный орган:</b> {department}",
         "too_short": "Пожалуйста, добавьте подробности. Минимальная длина описания — 30 символов.",
         "sending": "⏳ Отправляем обращение на сервер…",
         "connection_error": "Не удалось подключиться к серверу. Попробуйте позже. Обращение не подтверждено как зарегистрированное.",
@@ -112,10 +124,22 @@ TEXT: dict[str, dict[str, str]] = {
         "home": "🏠 Башкы меню",
         "cancel": "✖️ Жокко чыгаруу",
         "choose_category": "🗂 <b>1/4-кадам. Категория</b>\nКайрылуунун темасын тандаңыз:",
-        "region": "📍 <b>2/4-кадам. Облус</b>\nОблусту же шаарды көрсөтүңүз. Билбесеңиз же көрсөткүңүз келбесе, «Өткөрүп жиберүү» баскычын басыңыз.",
+        "region": "📍 <b>2/4-кадам. Аймак</b>\nКыргызстандын облусун же республикалык маанидеги шаарын тандаңыз:",
         "district": "📍 <b>3/4-кадам. Район</b>\nРайонду көрсөтүңүз же «Өткөрүп жиберүү» баскычын басыңыз.",
         "skip": "Өткөрүп жиберүү",
         "description": "📝 <b>4/4-кадам. Окуянын сүрөттөлүшү</b>\n\nОкуяны толук сүрөттөп бериңиз. Кеминде 30 белги. Белгилүү фактыларды, даталарды жана жагдайларды көрсөтүңүз.",
+        "preview": "📋 <b>Жөнөтүүдөн мурун кайрылууну текшериңиз</b>\n\n<b>Категория:</b> {category}\n<b>Облус:</b> {region}\n<b>Район:</b> {district}\n\n<b>Сүрөттөмө:</b>\n{description}\n\nЫрастагандан кийин кайрылуу серверге жөнөтүлөт.",
+        "confirm_send": "✅ Кайрылууну жөнөтүү",
+        "edit_text": "✏️ Сүрөттөмөнү өзгөртүү",
+        "submit_cancelled": "Жөнөтүү токтотулду. Башкы менюдан кайра баштасаңыз болот.",
+        "invalid_text": "Текст түрүндө билдирүү жөнөтүңүз. Жокко чыгаруу үчүн /cancel басыңыз.",
+        "status_created": "📅 <b>Катталган күнү:</b> {date}",
+        "status_updated": "🕒 <b>Акыркы жаңыртуу:</b> {date}",
+        "final_response_date": "📅 <b>Акыркы жооп берилген күн:</b> {date}",
+        "public_updates": "<b>Каралуунун жүрүшү:</b>\n{updates}",
+        "final_response": "📨 <b>Кайрылуу боюнча жооп:</b>\n{answer}",
+        "no_updates": "Азырынча кайрылуу боюнча жарыяланган жаңыртуулар жок.",
+        "department": "<b>Жооптуу орган:</b> {department}",
         "too_short": "Көбүрөөк маалымат бериңиз. Сүрөттөмө кеминде 30 белгиден турушу керек.",
         "sending": "⏳ Кайрылуу серверге жөнөтүлүүдө…",
         "connection_error": "Серверге туташуу мүмкүн болгон жок. Кийинчерээк аракет кылыңыз. Кайрылуунун катталганы ырасталган жок.",
@@ -152,6 +176,7 @@ class Form(StatesGroup):
     region = State()
     district = State()
     description = State()
+    confirmation = State()
     attachments = State()
     status_code = State()
 
@@ -193,6 +218,35 @@ def category_keyboard(lang: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
+# Административные регионы Кыргызской Республики.
+# Включены 7 областей и 2 города республиканского значения.
+REGIONS = {
+    "batken": {"ru": "Баткенская область", "ky": "Баткен облусу"},
+    "jalal_abad": {"ru": "Джалал-Абадская область", "ky": "Жалал-Абад облусу"},
+    "issyk_kul": {"ru": "Иссык-Кульская область", "ky": "Ысык-Көл облусу"},
+    "naryn": {"ru": "Нарынская область", "ky": "Нарын облусу"},
+    "osh_region": {"ru": "Ошская область", "ky": "Ош облусу"},
+    "talas": {"ru": "Таласская область", "ky": "Талас облусу"},
+    "chuy": {"ru": "Чуйская область", "ky": "Чүй облусу"},
+    "bishkek": {"ru": "г. Бишкек", "ky": "Бишкек шаары"},
+    "osh_city": {"ru": "г. Ош", "ky": "Ош шаары"},
+}
+
+
+def region_keyboard(lang: str) -> InlineKeyboardMarkup:
+    rows = []
+    # По две кнопки в строке, чтобы список был компактным на телефоне.
+    buttons = [
+        InlineKeyboardButton(text=names[lang], callback_data=f"region:{key}")
+        for key, names in REGIONS.items()
+    ]
+    for i in range(0, len(buttons), 2):
+        rows.append(buttons[i:i + 2])
+    rows.append([InlineKeyboardButton(text=TEXT[lang]["skip"], callback_data="skip:region")])
+    rows.append([InlineKeyboardButton(text=TEXT[lang]["cancel"], callback_data="form:cancel")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
 def skip_keyboard(lang: str, stage: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text=TEXT[lang]["skip"], callback_data=f"skip:{stage}")],
@@ -204,6 +258,15 @@ def attachment_keyboard(lang: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text=TEXT[lang]["finish"], callback_data="attachments:done")],
         [InlineKeyboardButton(text=TEXT[lang]["cancel"], callback_data="form:cancel")],
+    ])
+
+
+def confirmation_keyboard(lang: str) -> InlineKeyboardMarkup:
+    t = TEXT[lang]
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text=t["confirm_send"], callback_data="report:submit")],
+        [InlineKeyboardButton(text=t["edit_text"], callback_data="report:edit")],
+        [InlineKeyboardButton(text=t["cancel"], callback_data="form:cancel")],
     ])
 
 
@@ -295,7 +358,24 @@ async def category_selected(callback: CallbackQuery, state: FSMContext):
         return
     await state.update_data(category=category_value)
     await state.set_state(Form.region)
-    await callback.message.edit_text(TEXT[lang]["region"], reply_markup=skip_keyboard(lang, "region"))
+    await callback.message.edit_text(TEXT[lang]["region"], reply_markup=region_keyboard(lang))
+
+
+async def region_selected(callback: CallbackQuery, state: FSMContext):
+    await callback.answer()
+    region_key = callback.data.split(":", 1)[1]
+    data = await state.get_data()
+    lang = get_lang(data)
+    if region_key not in REGIONS:
+        await callback.answer(TEXT[lang]["choose_button"], show_alert=True)
+        return
+    selected_region = REGIONS[region_key][lang]
+    await state.update_data(region=selected_region)
+    await state.set_state(Form.district)
+    await callback.message.edit_text(
+        f"{html.escape(selected_region)}\n\n{TEXT[lang]['district']}",
+        reply_markup=skip_keyboard(lang, "district"),
+    )
 
 
 async def skip_location(callback: CallbackQuery, state: FSMContext):
@@ -314,19 +394,6 @@ async def skip_location(callback: CallbackQuery, state: FSMContext):
     else:
         await callback.answer(TEXT[lang]["choose_button"], show_alert=False)
 
-
-async def region(message: Message, state: FSMContext):
-    data = await state.get_data()
-    lang = get_lang(data)
-    value = (message.text or "").strip()
-    if not value:
-        await message.answer(TEXT[lang]["region"], reply_markup=skip_keyboard(lang, "region"))
-        return
-    if value.lower() in {"пропустить", "өткөрүп жиберүү"}:
-        value = ""
-    await state.update_data(region=value[:100] or None)
-    await state.set_state(Form.district)
-    await message.answer(TEXT[lang]["district"], reply_markup=skip_keyboard(lang, "district"))
 
 
 async def district(message: Message, state: FSMContext):
@@ -350,45 +417,76 @@ async def description(message: Message, state: FSMContext):
     if len(text) < 30:
         await message.answer(TEXT[lang]["too_short"])
         return
+    if len(text) > 10000:
+        text = text[:10000]
 
+    await state.update_data(description=text)
+    await state.set_state(Form.confirmation)
+
+    category_map = dict(TEXT[lang]["categories"])
+    preview = TEXT[lang]["preview"].format(
+        category=html.escape(category_map.get(data.get("category"), "—")),
+        region=html.escape(data.get("region") or "—"),
+        district=html.escape(data.get("district") or "—"),
+        description=html.escape(text),
+    )
+    await message.answer(preview, reply_markup=confirmation_keyboard(lang))
+
+
+async def submit_report(callback: CallbackQuery, state: FSMContext):
+    await callback.answer()
+    data = await state.get_data()
+    lang = get_lang(data)
     payload = {
         "language": lang,
         "category": data.get("category"),
         "region": data.get("region"),
         "district": data.get("district"),
-        "description": text[:10000],
+        "description": data.get("description"),
     }
 
-    progress = await message.answer(TEXT[lang]["sending"])
+    progress = await callback.message.answer(TEXT[lang]["sending"])
     try:
-        async with httpx.AsyncClient(timeout=20) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(25.0, connect=8.0)) as client:
             response = await client.post(f"{API}/api/v1/reports", json=payload)
             response.raise_for_status()
             result = response.json()
     except httpx.RequestError:
         await progress.edit_text(TEXT[lang]["connection_error"])
-        await state.clear()
+        await state.set_state(None)
         return
     except httpx.HTTPStatusError:
         await progress.edit_text(TEXT[lang]["server_error"])
-        await state.clear()
+        await state.set_state(None)
         return
     except (ValueError, TypeError):
         await progress.edit_text(TEXT[lang]["bad_response"])
-        await state.clear()
+        await state.set_state(None)
         return
 
     public_code = result.get("public_code")
     upload_token = result.get("upload_token")
-    if not public_code or not upload_token:
+    if not isinstance(public_code, str) or not re.fullmatch(r"EK-[A-Z0-9]{6,20}", public_code):
         await progress.edit_text(TEXT[lang]["bad_response"])
-        await state.clear()
+        await state.set_state(None)
+        return
+    if not isinstance(upload_token, str) or not upload_token:
+        await progress.edit_text(TEXT[lang]["bad_response"])
+        await state.set_state(None)
         return
 
     await state.update_data(public_code=public_code, upload_token=upload_token, attachment_count=0)
     await state.set_state(Form.attachments)
-    await progress.edit_text(TEXT[lang]["registered"].format(code=public_code))
-    await message.answer(TEXT[lang]["file_help"], reply_markup=attachment_keyboard(lang))
+    await progress.edit_text(TEXT[lang]["registered"].format(code=html.escape(public_code)))
+    await callback.message.answer(TEXT[lang]["file_help"], reply_markup=attachment_keyboard(lang))
+
+
+async def edit_report_description(callback: CallbackQuery, state: FSMContext):
+    await callback.answer()
+    data = await state.get_data()
+    lang = get_lang(data)
+    await state.set_state(Form.description)
+    await callback.message.answer(TEXT[lang]["description"], reply_markup=back_menu_keyboard(lang))
 
 
 # ============================================================
@@ -513,16 +611,29 @@ async def finish_attachments_command(message: Message, state: FSMContext):
 # STATUS CHECK
 # ============================================================
 
+def display_datetime(value: Any) -> str:
+    """Показывает дату в удобном виде; неизвестный формат оставляет как есть."""
+    if not value:
+        return ""
+    raw = str(value).strip()
+    try:
+        from datetime import datetime
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        return parsed.strftime("%d.%m.%Y %H:%M")
+    except (ValueError, TypeError):
+        return raw[:80]
+
+
 async def lookup_status(message: Message, state: FSMContext, code: str):
     data = await state.get_data()
     lang = get_lang(data)
     code = code.strip().upper()
-    if not code.startswith("EK-") or len(code) < 6:
+    if not re.fullmatch(r"EK-[A-Z0-9]{6,20}", code):
         await message.answer(TEXT[lang]["bad_code"], reply_markup=back_menu_keyboard(lang))
         return
 
     try:
-        async with httpx.AsyncClient(timeout=12) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=6.0)) as client:
             response = await client.get(f"{API}/api/v1/reports/{code}")
         if response.status_code == 404:
             await message.answer(TEXT[lang]["not_found"], reply_markup=main_menu_keyboard(lang))
@@ -530,14 +641,72 @@ async def lookup_status(message: Message, state: FSMContext, code: str):
             return
         response.raise_for_status()
         result = response.json()
-        status = str(result.get("status", "—"))
-        status = TEXT[lang]["status_names"].get(status, status)
-        await message.answer(
-            TEXT[lang]["status_result"].format(code=html.escape(str(result.get("public_code", code))), status=html.escape(str(status))),
-            reply_markup=main_menu_keyboard(lang),
-        )
+        if not isinstance(result, dict):
+            raise ValueError("Некорректный формат ответа API")
+
+        raw_status = str(result.get("status", "—"))
+        status = TEXT[lang]["status_names"].get(raw_status, raw_status)
+        safe_code = html.escape(str(result.get("public_code", code)))
+        lines = [
+            TEXT[lang]["status_result"].format(
+                code=safe_code,
+                status=html.escape(status[:100])
+            )
+        ]
+
+        created_at = display_datetime(result.get("created_at"))
+        if created_at:
+            lines.append(TEXT[lang]["status_created"].format(date=html.escape(created_at)))
+
+        updated_at = display_datetime(result.get("updated_at"))
+        if updated_at and updated_at != created_at:
+            lines.append(TEXT[lang]["status_updated"].format(date=html.escape(updated_at)))
+
+        department = result.get("department") or result.get("responsible_department")
+        if department:
+            lines.append(TEXT[lang]["department"].format(
+                department=html.escape(str(department)[:200])
+            ))
+
+        # API публикует только те обновления, которые разрешено видеть заявителю.
+        updates = result.get("public_updates") or result.get("updates") or []
+        safe_updates = []
+        if isinstance(updates, list):
+            for item in updates[-6:]:
+                if not isinstance(item, dict):
+                    continue
+                message_text = item.get("message") or item.get("text") or item.get("description")
+                if not message_text:
+                    continue
+                date_text = display_datetime(item.get("created_at") or item.get("date"))
+                prefix = f"• <b>{html.escape(date_text)}</b>\n" if date_text else "• "
+                safe_updates.append(prefix + html.escape(str(message_text)[:650]))
+
+        lines.append(TEXT[lang]["public_updates"].format(
+            updates="\n\n".join(safe_updates) if safe_updates else TEXT[lang]["no_updates"]
+        ))
+
+        final_answer = result.get("final_response") or result.get("final_answer")
+        if final_answer:
+            lines.append(TEXT[lang]["final_response"].format(
+                answer=html.escape(str(final_answer)[:1200])
+            ))
+            final_date = display_datetime(
+                result.get("final_response_at") or result.get("final_answer_at")
+            )
+            if final_date:
+                lines.append(TEXT[lang]["final_response_date"].format(
+                    date=html.escape(final_date)
+                ))
+
+        # Telegram ограничивает длину одного сообщения 4096 символами.
+        output = "\n\n".join(lines)
+        if len(output) > 3900:
+            output = output[:3880] + "\n…"
+        await message.answer(output, reply_markup=main_menu_keyboard(lang))
         await state.set_state(None)
-    except (httpx.RequestError, httpx.HTTPStatusError, ValueError):
+
+    except (httpx.RequestError, httpx.HTTPStatusError, ValueError, TypeError):
         await message.answer(TEXT[lang]["service_error"], reply_markup=main_menu_keyboard(lang))
         await state.set_state(None)
 
@@ -598,13 +767,15 @@ async def main():
     dp.callback_query.register(choose_language, F.data.startswith("lang:"))
     dp.callback_query.register(menu_action, F.data.startswith("menu:"))
     dp.callback_query.register(category_selected, F.data.startswith("category:"))
+    dp.callback_query.register(region_selected, F.data.startswith("region:"))
     dp.callback_query.register(skip_location, F.data.startswith("skip:"))
     dp.callback_query.register(finish_attachments, F.data == "attachments:done")
+    dp.callback_query.register(submit_report, F.data == "report:submit")
+    dp.callback_query.register(edit_report_description, F.data == "report:edit")
     dp.callback_query.register(cancel_callback, F.data == "form:cancel")
 
     # State-bound messages
     dp.message.register(status_code, Form.status_code)
-    dp.message.register(region, Form.region)
     dp.message.register(district, Form.district)
     dp.message.register(description, Form.description)
     dp.message.register(upload_attachment, Form.attachments)

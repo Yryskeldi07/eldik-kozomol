@@ -578,6 +578,14 @@ tr:hover td{background:#12304b!important}
 .audit-graph-empty{padding:20px;text-align:center;color:#a9c0d5;border:1px dashed #31516b;border-radius:10px;font-size:12px;line-height:1.5}
 @media(max-width:600px){.audit-graph-wrap{padding:7px}.audit-graph-svg{min-height:180px}.audit-graph-node text{font-size:10px}}
 
+
+.applicant-updates-panel{border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:14px;padding:16px;background:color-mix(in srgb,var(--soft) 28%,var(--surface))}
+.applicant-update-card{padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin:8px 0}
+.applicant-update-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.applicant-update-kind{font-weight:800;color:var(--accent)}
+.applicant-update-date{font-size:11px;color:var(--muted)}
+.applicant-update-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin-top:8px}
+
 </style>
 
 
@@ -1567,6 +1575,27 @@ tr:hover td{background:#12304b!important}
 
 
 
+
+<div class="section applicant-updates-panel">
+ <h3>📨 Отчётность перед заявителем</h3>
+ <div class="notice">Сообщения в этом разделе сразу становятся видны заявителю при проверке номера обращения. Не публикуйте служебные сведения, персональные данные третьих лиц или материалы, доступ к которым ограничен.</div>
+ <div class="formgrid">
+  <div><label for="applicantUpdateType">Тип сообщения</label>
+   <select id="applicantUpdateType"><option value="progress">Ход рассмотрения</option><option value="final">Окончательный ответ</option></select>
+  </div>
+  <div><label>Публикация</label><div class="meta"><b>Сразу после отправки</b><small>Сообщение появится в публичной истории обращения.</small></div></div>
+  <div class="wide"><label for="applicantUpdateMessage">Сообщение заявителю</label>
+   <textarea id="applicantUpdateMessage" maxlength="5000" placeholder="Например: Обращение принято в работу. Проводится проверка изложенных обстоятельств."></textarea>
+   <div class="deadline-help">От 3 до 5000 символов. Оператор может сообщать о ходе работы. Окончательный ответ доступен руководителю и администраторам.</div>
+  </div>
+ </div>
+ <div class="toolbar" style="margin-top:10px"><button type="button" id="publishApplicantUpdate">Опубликовать заявителю</button></div>
+ <div id="applicantUpdateMsg" class="muted" role="status" aria-live="polite" style="margin-top:8px"></div>
+ <div class="section"><b>Опубликованная история для заявителя</b>
+  <div id="applicantUpdates" class="history-timeline"><div class="history-empty">Загрузка истории…</div></div>
+ </div>
+</div>
+
 <div class="section">
 
 
@@ -2433,6 +2462,82 @@ async function respondTransfer(id,decision){
  catch(e){$('transferMessage').textContent='Не удалось выполнить действие: '+e.message+'. Проверьте серверный маршрут подтверждения передачи.'}
 }
 
+
+async function loadApplicantUpdates(code){
+ const root=$('applicantUpdates');
+ if(!root)return;
+ root.innerHTML='';
+ try{
+  const data=await api('/api/v1/reports/'+encodeURIComponent(code));
+  const updates=Array.isArray(data.updates)?data.updates:[];
+  if(!updates.length){
+   const empty=document.createElement('div');
+   empty.className='history-empty';
+   empty.textContent='Пока нет опубликованных сообщений для заявителя.';
+   root.append(empty);
+  }else{
+   for(const item of updates){
+    const card=document.createElement('div');
+    card.className='applicant-update-card';
+    const head=document.createElement('div');
+    head.className='applicant-update-head';
+    const kind=document.createElement('span');
+    kind.className='applicant-update-kind';
+    kind.textContent=item.update_type==='final'?'Итоговый ответ':'Ход рассмотрения';
+    const date=document.createElement('span');
+    date.className='applicant-update-date';
+    date.textContent=dt(item.created_at);
+    head.append(kind,date);
+    const body=document.createElement('div');
+    body.className='applicant-update-text';
+    body.textContent=item.message||'';
+    card.append(head,body);
+    root.append(card);
+   }
+  }
+  if(data.department){
+   const department=document.createElement('div');
+   department.className='notice';
+   department.textContent='Подразделение, подтвердившее получение: '+data.department;
+   root.prepend(department);
+  }
+ }catch(error){
+  const failed=document.createElement('div');
+  failed.className='history-empty';
+  failed.textContent='Не удалось загрузить публичную историю: '+error.message;
+  root.append(failed);
+ }
+}
+
+async function publishApplicantUpdate(){
+ const button=$('publishApplicantUpdate');
+ const message=$('applicantUpdateMessage').value.trim();
+ const type=$('applicantUpdateType').value;
+ const status=$('applicantUpdateMsg');
+ if(!current)return;
+ if(message.length<3){status.textContent='Введите сообщение не короче 3 символов.';return}
+ if(type==='final'&&!can('manager')){status.textContent='Итоговый ответ может публиковать только руководитель или администратор.';return}
+ if(!confirm(type==='final'
+  ?'Опубликовать окончательный ответ? После публикации заявитель сможет его увидеть.'
+  :'Опубликовать сообщение о ходе рассмотрения для заявителя?'))return;
+ button.disabled=true;
+ status.textContent='Публикуем сообщение…';
+ try{
+  await api('/api/v1/admin/reports/'+encodeURIComponent(current)+'/updates',{
+   method:'POST',
+   body:JSON.stringify({update_type:type,message})
+  });
+  $('applicantUpdateMessage').value='';
+  status.textContent='Сообщение опубликовано и доступно заявителю.';
+  await loadApplicantUpdates(current);
+  await loadReports();
+ }catch(error){
+  status.textContent='Не удалось опубликовать: '+error.message;
+ }finally{
+  button.disabled=false;
+ }
+}
+
 async function openReport(code){
 
 
@@ -2513,6 +2618,8 @@ $('meta').append(d)
 }
 
 
+
+await loadApplicantUpdates(code);
 
 $('notes').innerHTML='';
 
@@ -4125,6 +4232,8 @@ document.querySelectorAll('[data-deadline-hours]').forEach(btn=>btn.addEventList
 $('clearDeadline').onclick=()=>{$('dueAt').value='';updateDeadlinePreview()};
 setInterval(updateLiveDeadlines,30000);
 $('saveAllChanges').onclick=saveAllChanges;
+$('publishApplicantUpdate').onclick=publishApplicantUpdate;
+$('applicantUpdateType').addEventListener('change',()=>{if($('applicantUpdateType').value==='final'&&!can('manager'))$('applicantUpdateMsg').textContent='Для публикации итогового ответа необходима роль руководителя или администратора.';else $('applicantUpdateMsg').textContent=''});
 $('transferDepartment').addEventListener('change',e=>{transferPopulateStaff(e.target.value);$('transferCustomWrap').classList.toggle('hidden',e.target.value!=='Другое подразделение');if(e.target.value==='Другое подразделение')$('transferStaff').value='';});
 $('submitTransfer').onclick=submitTransfer;
 $('clearTransfer').onclick=()=>{$('transferDepartment').value='';$('transferStaff').value='';$('transferDue').value='';$('transferPriority').value='normal';$('transferType').value='execution';$('transferUnit').value='';$('transferCustomDepartment').value='';$('transferCustomWrap').classList.add('hidden');$('transferReason').value='';$('transferMessage').textContent='Форма очищена.';transferPopulateStaff('')};

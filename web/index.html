@@ -554,6 +554,30 @@ h2{font-size:34px;margin:0 0 27px;text-align:center}
 
 
 
+
+/* Applicant-facing tracking */
+.tracking-section{background:#f4f7fb}
+.tracking-card{max-width:850px;margin:0 auto;padding:26px;background:#fff;border:1px solid #dce5ee;border-radius:18px;box-shadow:0 14px 35px #102a4610}
+.tracking-form label{color:#18334f}
+.tracking-input-row{display:flex;gap:10px;align-items:stretch}
+.tracking-input-row input{background:#f8fafc;color:#10233b;border-color:#cbd6e2;min-width:0}
+.tracking-input-row .btn{min-width:150px}
+.tracking-card .hint{color:#68798d}
+.tracking-result{margin-top:20px;padding:18px;border:1px solid #d8e1eb;border-radius:13px;background:#f8fafc;color:#18334f;line-height:1.6;overflow-wrap:anywhere}
+.tracking-result[hidden]{display:none}
+.tracking-result.error{background:#fff1f1;border-color:#e5b8b8;color:#842b35}
+.tracking-result h3{font-size:18px;margin:0 0 12px;color:#10233b}
+.tracking-meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 17px}
+.tracking-meta div{padding:11px;background:#fff;border:1px solid #e4eaf0;border-radius:9px}
+.tracking-meta strong{display:block;font-size:11px;color:#68798d;margin-bottom:3px}
+.tracking-meta span{font-size:13px;font-weight:750}
+.tracking-timeline{list-style:none;padding:0;margin:10px 0 18px}
+.tracking-timeline li{position:relative;padding:0 0 16px 20px;border-left:2px solid #d6b45e;margin-left:5px}
+.tracking-timeline li:before{content:"";position:absolute;left:-6px;top:4px;width:10px;height:10px;border-radius:50%;background:#d6a83e}
+.tracking-timeline time{display:block;font-size:11px;color:#68798d;margin-bottom:3px}
+.tracking-final{padding:14px;background:#edf6f1;border:1px solid #c9e1d3;border-radius:10px;white-space:pre-wrap}
+@media(max-width:680px){.tracking-card{padding:18px 14px}.tracking-input-row{flex-direction:column}.tracking-input-row .btn{width:100%}.tracking-meta{grid-template-columns:1fr}}
+
 </style>
 
 
@@ -582,7 +606,7 @@ h2{font-size:34px;margin:0 0 27px;text-align:center}
 
 
 
-<div class="links" id="links"><a href="#home" data-i18n="navHome">Башкы бет</a><a href="#report" data-i18n="navReport">Билдирүү жөнөтүү</a><a href="#how" data-i18n="navHow">Кантип иштейт?</a><a href="#about" data-i18n="navAbout">Система жөнүндө</a></div>
+<div class="links" id="links"><a href="#home" data-i18n="navHome">Башкы бет</a><a href="#report" data-i18n="navReport">Билдирүү жөнөтүү</a><a href="#how" data-i18n="navHow">Кантип иштейт?</a><a href="#about" data-i18n="navAbout">Система жөнүндө</a><a href="#tracking" data-i18n="navTracking">Билдирүүнү текшерүү</a></div>
 
 
 
@@ -690,6 +714,27 @@ h2{font-size:34px;margin:0 0 27px;text-align:center}
 
 
 
+
+<section class="section tracking-section" id="tracking">
+  <div class="section-head">
+    <div class="section-kicker" data-i18n="trackingKicker">Отчётность и контроль</div>
+    <h2 data-i18n="trackingTitle">Проверить обращение</h2>
+    <p class="intro" data-i18n="trackingIntro">Введите регистрационный номер, чтобы посмотреть статус, ход рассмотрения и опубликованный ответ.</p>
+  </div>
+  <div class="tracking-card">
+    <form id="trackingForm" class="tracking-form">
+      <label for="trackingCode" data-i18n="trackingLabel">Регистрационный номер</label>
+      <div class="tracking-input-row">
+        <input id="trackingCode" type="text" maxlength="40" autocomplete="off" required
+          placeholder="Например, ABC123456" aria-describedby="trackingHint">
+        <button class="btn gold" id="trackingBtn" type="submit" data-i18n="trackingButton">Проверить</button>
+      </div>
+      <p class="hint" id="trackingHint" data-i18n="trackingHint">Сохраните номер после отправки обращения. Не передавайте его посторонним: он даёт доступ к информации по обращению.</p>
+    </form>
+    <div class="tracking-result" id="trackingResult" role="status" aria-live="polite" hidden></div>
+  </div>
+</section>
+
 <section class="form-section" id="report"><div class="section"><div class="section-head"><div class="section-kicker" data-i18n="formKicker">Онлайн билдирүү</div><h2 data-i18n="formTitle">Билдирүү жөнөтүү</h2><p class="intro" data-i18n="formIntro">Маалыматты мүмкүн болушунча так жана фактыларга таянып жазыңыз.</p></div>
 
 
@@ -756,7 +801,18 @@ ky:{
 
 
 
-brandSub:"Коомдук билдирүү порталы",navHome:"Башкы бет",navReport:"Билдирүү жөнөтүү",navHow:"Кантип иштейт?",navAbout:"Система жөнүндө",navCta:"Билдирүү берүү",kicker:"Коомдук көзөмөл • Ачыктык • Жоопкерчилик",lead:"Мүмкүн болгон мыйзам бузуулар жөнүндө билдирүү платформасы",copy:"Коррупция, кызмат абалынан кыянат пайдалануу жана коомго зыян келтирген башка фактылар жөнүндө маалымат жөнөтүңүз.",send:"Билдирүү жөнөтүү",how:"Кантип иштейт?",trust1:"Маалыматты этият берүү",trust2:"Коопсуздукка көңүл буруу",trust3:"Каттоо номерин сактоо",artLabel:"Кыргызстан • Коомдук демилге",visualEyebrow:"КООМДУК КӨЗӨМӨЛ ПЛАТФОРМАСЫ",visualBottomLabel:"БАШКЫ БААЛУУЛУКТАР",visualBottomText:"Ачыктык · Ишеним · Жоопкерчилик",
+brandSub:"Коомдук билдирүү порталы",navTracking:"Билдирүүнү текшерүү",
+trackingKicker:"Отчёттуулук жана көзөмөл",trackingTitle:"Билдирүүнүн абалын текшерүү",
+trackingIntro:"Каттоо номерин киргизип, билдирүүнүн абалын, каралуу жүрүшүн жана жарыяланган жоопту көрүңүз.",
+trackingLabel:"Каттоо номери",trackingButton:"Текшерүү",
+trackingHint:"Билдирүү жөнөтүлгөндөн кийин берилген номерди сактаңыз. Аны башка адамдарга бербеңиз: номер билдирүү тууралуу маалыматты көрүүгө мүмкүндүк берет.",
+trackingLoading:"Маалымат жүктөлүүдө…",trackingNotFound:"Мындай каттоо номери табылган жок. Номерди текшерип, кайра аракет кылыңыз.",
+trackingError:"Маалыматты алуу мүмкүн болгон жок. Кийинчерээк кайра аракет кылыңыз.",
+trackingStatus:"Статусу",trackingCreated:"Түзүлгөн күнү",trackingUpdated:"Акыркы жаңыртуу",
+trackingDepartment:"Кабыл алган бөлүм",trackingHistory:"Каралуу жүрүшү",trackingFinal:"Акыркы жооп",
+trackingNoUpdates:"Азырынча билдирүү берүүчүгө көрсөтүлгөн жаңыртуулар жок.",
+trackingNoFinal:"Акыркы жооп азырынча жарыялана элек.",trackingDateUnknown:"Көрсөтүлгөн эмес",
+navHome:"Башкы бет",navReport:"Билдирүү жөнөтүү",navHow:"Кантип иштейт?",navAbout:"Система жөнүндө",navCta:"Билдирүү берүү",kicker:"Коомдук көзөмөл • Ачыктык • Жоопкерчилик",lead:"Мүмкүн болгон мыйзам бузуулар жөнүндө билдирүү платформасы",copy:"Коррупция, кызмат абалынан кыянат пайдалануу жана коомго зыян келтирген башка фактылар жөнүндө маалымат жөнөтүңүз.",send:"Билдирүү жөнөтүү",how:"Кантип иштейт?",trust1:"Маалыматты этият берүү",trust2:"Коопсуздукка көңүл буруу",trust3:"Каттоо номерин сактоо",artLabel:"Кыргызстан • Коомдук демилге",visualEyebrow:"КООМДУК КӨЗӨМӨЛ ПЛАТФОРМАСЫ",visualBottomLabel:"БАШКЫ БААЛУУЛУКТАР",visualBottomText:"Ачыктык · Ишеним · Жоопкерчилик",
 
 
 
@@ -780,7 +836,18 @@ ru:{
 
 
 
-brandSub:"Портал общественных сообщений",navHome:"Главная",navReport:"Отправить сообщение",navHow:"Как это работает?",navAbout:"О системе",navCta:"Сообщить",kicker:"Общественный контроль • Прозрачность • Ответственность",lead:"Платформа для сообщений о возможных нарушениях",copy:"Сообщайте о возможных фактах коррупции, злоупотребления полномочиями и других нарушениях, затрагивающих общественные интересы.",send:"Отправить сообщение",how:"Как это работает?",trust1:"Описывайте известные факты",trust2:"Внимание к безопасности",trust3:"Сохраните номер обращения",artLabel:"Кыргызстан • Общественная инициатива",visualEyebrow:"ПЛАТФОРМА ОБЩЕСТВЕННОГО КОНТРОЛЯ",visualBottomLabel:"КЛЮЧЕВЫЕ ПРИНЦИПЫ",visualBottomText:"Открытость · Доверие · Ответственность",
+brandSub:"Портал общественных сообщений",navTracking:"Проверить обращение",
+trackingKicker:"Отчётность и контроль",trackingTitle:"Проверить обращение",
+trackingIntro:"Введите регистрационный номер, чтобы посмотреть статус, ход рассмотрения и опубликованный ответ.",
+trackingLabel:"Регистрационный номер",trackingButton:"Проверить",
+trackingHint:"Сохраните номер после отправки обращения. Не передавайте его посторонним: он даёт доступ к информации по обращению.",
+trackingLoading:"Загрузка информации…",trackingNotFound:"Обращение с таким номером не найдено. Проверьте номер и попробуйте снова.",
+trackingError:"Не удалось получить информацию. Попробуйте позже.",
+trackingStatus:"Статус",trackingCreated:"Дата регистрации",trackingUpdated:"Последнее обновление",
+trackingDepartment:"Принявшее подразделение",trackingHistory:"Ход рассмотрения",trackingFinal:"Итоговый ответ",
+trackingNoUpdates:"Пока нет обновлений, опубликованных для заявителя.",
+trackingNoFinal:"Итоговый ответ пока не опубликован.",trackingDateUnknown:"Не указано",
+navHome:"Главная",navReport:"Отправить сообщение",navHow:"Как это работает?",navAbout:"О системе",navCta:"Сообщить",kicker:"Общественный контроль • Прозрачность • Ответственность",lead:"Платформа для сообщений о возможных нарушениях",copy:"Сообщайте о возможных фактах коррупции, злоупотребления полномочиями и других нарушениях, затрагивающих общественные интересы.",send:"Отправить сообщение",how:"Как это работает?",trust1:"Описывайте известные факты",trust2:"Внимание к безопасности",trust3:"Сохраните номер обращения",artLabel:"Кыргызстан • Общественная инициатива",visualEyebrow:"ПЛАТФОРМА ОБЩЕСТВЕННОГО КОНТРОЛЯ",visualBottomLabel:"КЛЮЧЕВЫЕ ПРИНЦИПЫ",visualBottomText:"Открытость · Доверие · Ответственность",
 
 
 
@@ -903,5 +970,84 @@ $("reportForm").addEventListener("submit",async e=>{
 });
 
 
+
+
+// Public tracking: only fields returned by the public API are rendered.
+function trackingDate(value){
+  if(!value)return T[lang].trackingDateUnknown;
+  const d=new Date(value);
+  if(Number.isNaN(d.getTime()))return String(value);
+  return new Intl.DateTimeFormat(lang==="ru"?"ru-RU":"ky-KG",{dateStyle:"medium",timeStyle:"short"}).format(d);
+}
+function trackingNode(tag,text,className){
+  const node=document.createElement(tag);
+  if(className)node.className=className;
+  node.textContent=text==null?"":String(text);
+  return node;
+}
+function trackingMeta(parent,label,value){
+  const cell=document.createElement("div");
+  cell.append(trackingNode("strong",label),trackingNode("span",value||T[lang].trackingDateUnknown));
+  parent.appendChild(cell);
+}
+function renderTracking(data,code){
+  const box=$("trackingResult");
+  box.replaceChildren();
+  box.classList.remove("error");
+  box.hidden=false;
+  box.appendChild(trackingNode("h3",(lang==="ru"?"Обращение ":"Билдирүү ")+code));
+  const meta=document.createElement("div");meta.className="tracking-meta";
+  trackingMeta(meta,T[lang].trackingStatus,data.status);
+  trackingMeta(meta,T[lang].trackingCreated,trackingDate(data.created_at));
+  trackingMeta(meta,T[lang].trackingUpdated,trackingDate(data.updated_at));
+  if(data.department)trackingMeta(meta,T[lang].trackingDepartment,data.department);
+  box.appendChild(meta);
+
+  const updates=Array.isArray(data.updates)?data.updates:[];
+  box.appendChild(trackingNode("h3",T[lang].trackingHistory));
+  if(updates.length){
+    const list=document.createElement("ol");list.className="tracking-timeline";
+    updates.forEach(item=>{
+      const li=document.createElement("li");
+      li.appendChild(trackingNode("time",trackingDate(item.created_at)));
+      li.appendChild(trackingNode("div",item.message||""));
+      list.appendChild(li);
+    });
+    box.appendChild(list);
+  }else{
+    box.appendChild(trackingNode("p",T[lang].trackingNoUpdates));
+  }
+
+  box.appendChild(trackingNode("h3",T[lang].trackingFinal));
+  if(data.final_response){
+    const final=document.createElement("div");final.className="tracking-final";
+    final.appendChild(trackingNode("p",data.final_response));
+    final.appendChild(trackingNode("small",trackingDate(data.final_response_at)));
+    box.appendChild(final);
+  }else{
+    box.appendChild(trackingNode("p",T[lang].trackingNoFinal));
+  }
+}
+$("trackingForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const code=$("trackingCode").value.trim();
+  const box=$("trackingResult"),button=$("trackingBtn");
+  box.hidden=false;box.classList.remove("error");
+  box.textContent=T[lang].trackingLoading;
+  button.disabled=true;
+  try{
+    const base=(window.ELDIK_API_BASE||"").replace(/\/+$/,"");
+    const response=await fetch(base+"/api/v1/reports/"+encodeURIComponent(code),{headers:{"Accept":"application/json"}});
+    let data={};try{data=await response.json()}catch(_){}
+    if(response.status===404){box.classList.add("error");box.textContent=T[lang].trackingNotFound;return;}
+    if(!response.ok)throw new Error(data.detail||T[lang].trackingError);
+    renderTracking(data,code);
+  }catch(error){
+    box.classList.add("error");
+    box.textContent=error.message||T[lang].trackingError;
+  }finally{
+    button.disabled=false;
+  }
+});
 
 </script></body></html>
