@@ -67,9 +67,24 @@ TEXT: dict[str, dict[str, str]] = {
         "welcome": "<b>ЭЛДИК КӨЗӨМӨЛ</b>\nОбщественный контроль и канал сообщений\n\nВыберите действие в меню ниже.",
         "choose_language": "🌐 <b>Выберите язык / Тилди тандаңыз</b>",
         "menu": "<b>Главное меню</b>\nВыберите нужный раздел:",
+        "draft_empty": "Сейчас нет незавершённого обращения.",
+        "assist": "🧭 Помощник описания",
+        "assist_intro": "🧭 <b>Помощник описания события</b>\n\nЯ задам 5 коротких вопросов и соберу из ответов черновик. Это не ИИ и не юридическая консультация: я не устанавливаю виновность и не добавляю факты. Не указывайте пароли, коды и лишние персональные данные.\n\n1/5. Когда произошло событие? Укажите дату и примерное время или напишите «не знаю».",
+        "assist_where": "2/5. Где произошло событие? Укажите населённый пункт и место настолько точно, насколько безопасно.",
+        "assist_what": "3/5. Что именно произошло? Опишите только то, что знаете.",
+        "assist_how": "4/5. Как развивались события? Укажите последовательность действий и последствия.",
+        "assist_witness": "5/5. Есть ли свидетели или материалы, которые могут подтвердить сведения? Не отправляйте опасные или интимные материалы.",
+        "assist_done": "📝 <b>Черновик описания подготовлен</b>\n\n{draft}\n\nПроверьте и при необходимости дополните текст. После этого отправьте его следующим сообщением или используйте /cancel для отмены.",
+        "assist_skip": "Неизвестно / не могу указать",
+        "draft_info": "📝 <b>Ваш черновик</b>\n\nКатегория: {category}\nРегион: {region}\nРайон: {district}\nФайлов: {files}/10\n\nОписание: {description}",
         "new_report": "📝 Подать обращение",
         "status": "🔎 Проверить статус",
-        "about": "🛡️ О проекте и безопасности",
+        "refresh_status": "🔄 Обновить статус",
+        "about": "🛡️ О проекте",
+        "safety": "🚨 Памятка безопасности",
+        "evidence_guide": "📎 Как сохранить доказательства",
+        "faq": "❔ Частые вопросы",
+        "privacy": "🔐 Конфиденциальность",
         "language": "🌐 Сменить язык",
         "home": "🏠 Главное меню",
         "cancel": "✖️ Отменить",
@@ -81,6 +96,8 @@ TEXT: dict[str, dict[str, str]] = {
         "preview": "📋 <b>Проверьте обращение перед отправкой</b>\n\n<b>Категория:</b> {category}\n<b>Регион:</b> {region}\n<b>Район:</b> {district}\n\n<b>Описание:</b>\n{description}\n\nПосле подтверждения обращение будет передано на сервер.",
         "confirm_send": "✅ Отправить обращение",
         "edit_text": "✏️ Изменить описание",
+        "edit_files": "📎 Добавить / изменить файлы",
+        "files_updated": "📎 Вернулись к вложениям. Можно добавить новые файлы или удалить последний.",
         "submit_cancelled": "Отправка отменена. Вы можете начать заново из главного меню.",
         "invalid_text": "Отправьте текстовое сообщение. Для отмены используйте /cancel.",
         "status_created": "📅 <b>Дата регистрации:</b> {date}",
@@ -95,9 +112,20 @@ TEXT: dict[str, dict[str, str]] = {
         "connection_error": "Не удалось подключиться к серверу. Попробуйте позже. Обращение не подтверждено как зарегистрированное.",
         "server_error": "Сервер не принял обращение. Попробуйте позже. Обращение не подтверждено как зарегистрированное.",
         "bad_response": "Сервер вернул некорректный ответ. Не удалось подтвердить регистрацию обращения.",
-        "registered": "✅ <b>Обращение зарегистрировано</b>\n\n<b>Номер:</b> <code>{code}</code>\n\nЕсли у вас есть доказательства, прикрепите фотографии, видео или документы — отправляйте их по одному. Если материалов нет или вы не хотите их отправлять, нажмите «Пропустить».\n\nСохраните номер — он понадобится для проверки статуса.",
+        "registered": "✅ <b>Обращение зарегистрировано</b>\n\n<b>Номер:</b> <code>{code}</code>\n\nСохраните номер — он понадобится для проверки статуса.",
         "file_added": "📎 Файл <b>{name}</b> прикреплён к обращению <code>{code}</code>.",
-        "file_help": "📎 <b>Материалы и доказательства (необязательно)</b>\n\nПри наличии отправьте фото, видео или документ. Можно отправлять несколько файлов по одному.\nПоддерживаются JPG, PNG, WEBP, PDF, DOC, DOCX, MP4 и WEBM.\n\nЕсли доказательств нет — нажмите «Пропустить».",
+        "file_help": "📎 <b>Добавьте доказательства до регистрации</b>\n\nОтправьте фото, видео или документы по одному. Это необязательно — можно продолжить без файлов.\nПоддерживаются JPG, PNG, WEBP, PDF, DOC, DOCX, MP4 и WEBM. Максимум 10 файлов, до 20 МБ каждый.",
+        "file_added_stage": "✅ Файл добавлен. Всего: <b>{count}/10</b>. Можете отправить ещё или нажать «Завершить и проверить».",
+        "file_limit": "Достигнут лимит — максимум 10 файлов.",
+        "file_list": "📄 <b>Прикреплённые материалы:</b>\n{files}",
+        "duplicate_submit": "⏳ Обращение уже отправляется. Подождите завершения.",
+        "review_files": "📎 Прикреплено файлов: <b>{count}</b>\n\nПроверьте данные. При необходимости измените категорию, регион или описание. После нажатия «Отправить обращение» запись будет создана.",
+        "upload_summary": "\n📎 Файлы загружены: {ok}/{total}.",
+        "upload_partial": "\n⚠️ Не удалось загрузить файлов: {failed}. Их можно повторно отправить кнопкой ниже. Не удаляйте это сообщение, пока загрузка не завершится.",
+        "retry_upload": "🔁 Повторить загрузку файлов",
+        "retry_started": "⏳ Повторно загружаю оставшиеся файлы…",
+        "retry_done": "✅ Повторная загрузка завершена. Успешно загружено: {ok}. Осталось файлов: {failed}.",
+        "retry_none": "Нет файлов, ожидающих загрузки.",
         "file_type": "Этот формат не поддерживается. Разрешены JPG, PNG, WEBP, PDF, DOC, DOCX, MP4 и WEBM.",
         "file_error": "Не удалось загрузить файл. Проверьте формат и размер, затем попробуйте ещё раз.",
         "file_server_error": "Сервер отклонил файл: {detail}",
@@ -109,7 +137,7 @@ TEXT: dict[str, dict[str, str]] = {
         "service_error": "Сервис временно недоступен. Попробуйте позже.",
         "cancelled": "Действие отменено. Вы вернулись в главное меню.",
         "choose_button": "Пожалуйста, воспользуйтесь кнопками меню.",
-        "finish": "Пропустить / Завершить",
+        "finish": "Завершить и проверить",
         "status_names": {"new": "Новое", "review": "На рассмотрении", "referred": "Направлено", "need_info": "Требуется информация", "closed": "Закрыто"},
         "categories": [
             ("Коррупция", "corruption"), ("Преступление", "crime"),
@@ -126,9 +154,24 @@ TEXT: dict[str, dict[str, str]] = {
         "welcome": "<b>ЭЛДИК КӨЗӨМӨЛ</b>\nКоомдук көзөмөл жана билдирүү каналы\n\nТөмөнкү менюдан керектүү бөлүмдү тандаңыз.",
         "choose_language": "🌐 <b>Выберите язык / Тилди тандаңыз</b>",
         "menu": "<b>Башкы меню</b>\nКеректүү бөлүмдү тандаңыз:",
+        "draft_empty": "Азыр бүтө элек кайрылуу жок.",
+        "assist": "🧭 Окуяны сүрөттөөгө жардамчы",
+        "assist_intro": "🧭 <b>Окуяны сүрөттөөгө жардамчы</b>\n\n5 кыска суроо берем жана жоопторуңуздан черновик түзөм. Бул ИИ же юридикалык кеңеш эмес: күнөөлүүлүктү аныктабайм жана фактыларды кошпойм. Сырсөздөрдү, коддорду жана ашыкча жеке маалыматтарды жазбаңыз.\n\n1/5. Окуя качан болду? Күнүн жана болжолдуу убактысын жазыңыз же «билбейм» деп жооп бериңиз.",
+        "assist_where": "2/5. Окуя кайда болду? Коопсуз болсо, калктуу конушту жана жерди көрсөтүңүз.",
+        "assist_what": "3/5. Так эмне болду? Өзүңүз билген маалыматты гана сүрөттөңүз.",
+        "assist_how": "4/5. Окуя кандай өнүктү? Аракеттердин ыраатын жана кесепеттерин жазыңыз.",
+        "assist_witness": "5/5. Маалыматты тастыктай турган күбөлөр же материалдар барбы? Кооптуу же интимдик материалдарды жөнөтпөңүз.",
+        "assist_done": "📝 <b>Сүрөттөмөнүн черновиги даяр</b>\n\n{draft}\n\nТекстти текшерип, зарыл болсо толуктаңыз. Андан кийин аны кийинки билдирүүдө жөнөтүңүз же жокко чыгаруу үчүн /cancel басыңыз.",
+        "assist_skip": "Белгисиз / көрсөтө албайм",
+        "draft_info": "📝 <b>Сиздин черновигиңиз</b>\n\nКатегория: {category}\nАймак: {region}\nРайон: {district}\nФайлдар: {files}/10\n\nСүрөттөмө: {description}",
         "new_report": "📝 Кайрылуу жөнөтүү",
         "status": "🔎 Кайрылуунун статусу",
-        "about": "🛡️ Долбоор жана коопсуздук",
+        "refresh_status": "🔄 Статусту жаңыртуу",
+        "about": "🛡️ Долбоор жөнүндө",
+        "safety": "🚨 Коопсуздук боюнча эскертме",
+        "evidence_guide": "📎 Далилдерди кантип сактоо керек",
+        "faq": "❔ Көп берилген суроолор",
+        "privacy": "🔐 Купуялуулук",
         "language": "🌐 Тилди өзгөртүү",
         "home": "🏠 Башкы меню",
         "cancel": "✖️ Жокко чыгаруу",
@@ -140,6 +183,8 @@ TEXT: dict[str, dict[str, str]] = {
         "preview": "📋 <b>Жөнөтүүдөн мурун кайрылууну текшериңиз</b>\n\n<b>Категория:</b> {category}\n<b>Облус:</b> {region}\n<b>Район:</b> {district}\n\n<b>Сүрөттөмө:</b>\n{description}\n\nЫрастагандан кийин кайрылуу серверге жөнөтүлөт.",
         "confirm_send": "✅ Кайрылууну жөнөтүү",
         "edit_text": "✏️ Сүрөттөмөнү өзгөртүү",
+        "edit_files": "📎 Файлдарды кошуу / өзгөртүү",
+        "files_updated": "📎 Тиркемелер бөлүмүнө кайттыңыз. Жаңы файл кошуп же акыркысын өчүрсөңүз болот.",
         "submit_cancelled": "Жөнөтүү токтотулду. Башкы менюдан кайра баштасаңыз болот.",
         "invalid_text": "Текст түрүндө билдирүү жөнөтүңүз. Жокко чыгаруу үчүн /cancel басыңыз.",
         "status_created": "📅 <b>Катталган күнү:</b> {date}",
@@ -154,9 +199,20 @@ TEXT: dict[str, dict[str, str]] = {
         "connection_error": "Серверге туташуу мүмкүн болгон жок. Кийинчерээк аракет кылыңыз. Кайрылуунун катталганы ырасталган жок.",
         "server_error": "Сервер кайрылууну кабыл алган жок. Кийинчерээк аракет кылыңыз.",
         "bad_response": "Сервер туура эмес жооп берди. Кайрылуунун катталганы ырасталган жок.",
-        "registered": "✅ <b>Кайрылуу катталды</b>\n\n<b>Номери:</b> <code>{code}</code>\n\nДалилдериңиз болсо, сүрөттөрдү, видеолорду же документтерди бирден жөнөтүңүз. Эгер материал жок болсо же жөнөткүңүз келбесе, «Өткөрүп жиберүү» баскычын басыңыз.\n\nНомерди сактап коюңуз — статусун текшерүү үчүн керек болот.",
+        "registered": "✅ <b>Кайрылуу катталды</b>\n\n<b>Номери:</b> <code>{code}</code>\n\nСтатусун текшерүү үчүн номерди сактап коюңуз.",
         "file_added": "📎 <b>{name}</b> файлы <code>{code}</code> кайрылуусуна тиркелди.",
-        "file_help": "📎 <b>Материалдар жана далилдер (милдеттүү эмес)</b>\n\nМүмкүн болсо сүрөт, видео же документ жөнөтүңүз. Бир нече файлды бирден жөнөтсөңүз болот.\nJPG, PNG, WEBP, PDF, DOC, DOCX, MP4 жана WEBM форматтары колдоого алынат.\n\nДалил жок болсо — «Өткөрүп жиберүү» баскычын басыңыз.",
+        "file_help": "📎 <b>Каттоодон мурун далилдерди тиркеңиз</b>\n\nСүрөт, видео же документтерди бирден жөнөтүңүз. Бул милдеттүү эмес — файлсыз да улантууга болот.\nJPG, PNG, WEBP, PDF, DOC, DOCX, MP4 жана WEBM. Эң көп 10 файл, ар бири 20 МБга чейин.",
+        "file_added_stage": "✅ Файл кошулду. Жалпы: <b>{count}/10</b>. Дагы жөнөтүңүз же «Текшерип бүтүрүү» баскычын басыңыз.",
+        "file_limit": "Чектөө бүттү — эң көп 10 файл.",
+        "file_list": "📄 <b>Тиркелген материалдар:</b>\n{files}",
+        "duplicate_submit": "⏳ Кайрылуу жөнөтүлүп жатат. Аякташын күтүңүз.",
+        "review_files": "📎 Тиркелген файлдар: <b>{count}</b>\n\nМаалыматты текшериңиз. Категорияны, аймакты же сүрөттөмөнү өзгөртө аласыз. «Кайрылууну жөнөтүү» басылгандан кийин кайрылуу катталат.",
+        "upload_summary": "\n📎 Жүктөлгөн файлдар: {ok}/{total}.",
+        "upload_partial": "\n⚠️ {failed} файл жүктөлгөн жок. Төмөнкү баскыч аркылуу кайра аракет кылыңыз. Жүктөө аяктаганга чейин бул билдирүүнү өчүрбөңүз.",
+        "retry_upload": "🔁 Файлдарды кайра жүктөө",
+        "retry_started": "⏳ Калган файлдар кайра жүктөлүүдө…",
+        "retry_done": "✅ Кайра жүктөө аяктады. Ийгиликтүү: {ok}. Калганы: {failed}.",
+        "retry_none": "Кайра жүктөлө турган файлдар жок.",
         "file_type": "Бул формат колдоого алынбайт. JPG, PNG, WEBP, PDF, DOC, DOCX, MP4 жана WEBM жөнөтүңүз.",
         "file_error": "Файл жүктөлгөн жок. Форматын жана өлчөмүн текшерип, кайра аракет кылыңыз.",
         "file_server_error": "Сервер файлды кабыл алган жок: {detail}",
@@ -168,7 +224,7 @@ TEXT: dict[str, dict[str, str]] = {
         "service_error": "Кызмат убактылуу жеткиликсиз. Кийинчерээк аракет кылыңыз.",
         "cancelled": "Аракет жокко чыгарылды. Башкы менюга кайттыңыз.",
         "choose_button": "Сураныч, менюдагы баскычтарды колдонуңуз.",
-        "finish": "Өткөрүп жиберүү / Аяктоо",
+        "finish": "Текшерип бүтүрүү",
         "status_names": {"new": "Жаңы", "review": "Каралууда", "referred": "Жөнөтүлдү", "need_info": "Кошумча маалымат керек", "closed": "Жабылды"},
         "categories": [
             ("Коррупция", "corruption"), ("Кылмыш", "crime"),
@@ -197,6 +253,12 @@ class Form(StatesGroup):
     confirmation = State()
     attachments = State()
     status_code = State()
+    assist_when = State()
+    assist_where = State()
+    assist_what = State()
+    assist_how = State()
+    assist_witness = State()
+    assist_review = State()
 
 
 def get_lang(data: dict[str, Any]) -> str:
@@ -221,19 +283,119 @@ def language_keyboard() -> InlineKeyboardMarkup:
 def main_menu_keyboard(lang: str) -> InlineKeyboardMarkup:
     t = TEXT[lang]
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=t["new_report"], callback_data="menu:new")],
+        [InlineKeyboardButton(text="🚀 Начать / Подать обращение" if lang == "ru" else "🚀 Баштоо / Кайрылуу жөнөтүү", callback_data="menu:new")],
         [InlineKeyboardButton(text=t["status"], callback_data="menu:status")],
-        [InlineKeyboardButton(text=t["about"], callback_data="menu:about")],
-        [InlineKeyboardButton(text=t["language"], callback_data="menu:language")],
+        [InlineKeyboardButton(text=t["assist"], callback_data="assist:start")],
+        [InlineKeyboardButton(text=t["safety"], callback_data="info:safety")],
+        [InlineKeyboardButton(text=t["evidence_guide"], callback_data="info:evidence")],
+        [InlineKeyboardButton(text=t["faq"], callback_data="info:faq")],
+        [InlineKeyboardButton(text=t["privacy"], callback_data="info:privacy")],
+        [InlineKeyboardButton(text=t["about"], callback_data="menu:about"),
+         InlineKeyboardButton(text=t["language"], callback_data="menu:language")],
     ])
 
 
-def category_keyboard(lang: str) -> InlineKeyboardMarkup:
+INFO_TEXT = {
+    "ru": {
+        "safety": "🚨 <b>Памятка безопасности</b>\n\n• Если есть непосредственная угроза жизни или здоровью — сначала уйдите в безопасное место и обратитесь в экстренные службы. Не ждите ответа бота.\n• Не пытайтесь самостоятельно задерживать или провоцировать подозреваемого.\n• При семейном насилии или преследовании используйте безопасное устройство, если есть риск контроля телефона.\n• Не публикуйте адреса, телефоны, пароли и личные данные других людей.\n• Бот — независимый проект, а не экстренная или государственная служба.",
+        "evidence": "📎 <b>Как сохранить доказательства</b>\n\n• Сохраните оригиналы фото, видео, переписки и документов. Не редактируйте исходные файлы.\n• Для сообщений и угроз сохраните скриншоты так, чтобы были видны дата, время и аккаунт/номер. По возможности сохраните ссылку и оригинальную переписку.\n• Запишите дату, время, место и последовательность событий. Отделяйте личные наблюдения от предположений.\n• Не взламывайте чужие аккаунты и не собирайте материалы незаконным способом.\n• Не отправляйте интимные изображения и материалы с насилием, если это может причинить дополнительный вред. При необходимости опишите их наличие.",
+        "faq": "❔ <b>Частые вопросы</b>\n\n<b>Это официальный государственный бот?</b> Нет. Это независимый технический проект.\n\n<b>Можно ли подать анонимно?</b> Форма не требует имени, но Telegram и интернет не гарантируют полной анонимности.\n\n<b>Обязательно ли прикладывать доказательства?</b> Нет. Можно отправить обращение без файлов.\n\n<b>Как узнать результат?</b> Сохраните номер EK и выберите «Проверить статус».\n\n<b>Что делать при срочной опасности?</b> Не ждите ответа бота — обратитесь в экстренные службы.",
+        "privacy": "🔐 <b>Конфиденциальность и безопасность данных</b>\n\n• Не указывайте ФИО, домашний адрес, телефон и данные третьих лиц, если это не необходимо для понимания события.\n• Никогда не отправляйте пароли, PIN/CVV, коды из SMS, данные банковских карт или доступы к аккаунтам.\n• Помните: Telegram не обеспечивает полной анонимности. Сам факт обращения через бота не гарантирует, что отправителя невозможно установить.\n• Материалы обращения могут быть доступны уполномоченным администраторам проекта и тем, кто обрабатывает обращения. Не прикладывайте то, что не готовы раскрыть таким лицам.\n• Перед отправкой проверьте, нет ли на скриншотах лишних персональных данных. Сохраняйте оригиналы у себя.\n• Не отправляйте интимные изображения и материалы, распространение которых может причинить дополнительный вред.",
+    },
+    "ky": {
+        "safety": "🚨 <b>Коопсуздук боюнча эскертме</b>\n\n• Өмүргө же ден соолукка түз коркунуч болсо, адегенде коопсуз жерге чыгып, шашылыш кызматтарга кайрылыңыз. Боттун жообун күтпөңүз.\n• Шектүүнү өз алдынча кармоого же чагым кылууга аракеттенбеңиз.\n• Үй-бүлөлүк зомбулук же куугунтук болсо, телефонуңуз көзөмөлдөнүшү мүмкүн экенин эске алып, коопсуз түзмөктү колдонуңуз.\n• Дарек, телефон, сырсөз жана башка адамдардын жеке маалыматтарын жарыялабаңыз.\n• Бул бот көз карандысыз долбоор, шашылыш же мамлекеттик кызмат эмес.",
+        "evidence": "📎 <b>Далилдерди кантип сактоо керек</b>\n\n• Сүрөттөрдүн, видеолордун, кат алышуулардын жана документтердин түп нускасын сактаңыз. Баштапкы файлдарды өзгөртпөңүз.\n• Коркутуулар боюнча скриншотто күн, убакыт жана аккаунт/номер көрүнсүн. Мүмкүн болсо шилтемени жана түпнуска кат алышууну сактаңыз.\n• Окуянын күнүн, убактысын, ордун жана ырааттуулугун жазып коюңуз. Өзүңүз көргөн фактыларды божомолдон бөлүңүз.\n• Башка бирөөнүн аккаунтун бузбаңыз жана материалдарды мыйзамсыз жол менен чогултпаңыз.\n• Интимдик сүрөттөрдү же зомбулук материалдарын кошумча зыян келтириши мүмкүн болсо жөнөтпөңүз; зарыл болсо алардын бар экенин сүрөттөп бериңиз.",
+        "faq": "❔ <b>Көп берилген суроолор</b>\n\n<b>Бул мамлекеттик расмий ботпу?</b> Жок. Бул көз карандысыз техникалык долбоор.\n\n<b>Анонимдүү кайрылса болобу?</b> Форма аты-жөндү талап кылбайт, бирок Telegram жана интернет толук анонимдүүлүккө кепилдик бербейт.\n\n<b>Далил тиркөө милдеттүүбү?</b> Жок. Файлсыз да кайрылуу жөнөтсө болот.\n\n<b>Жыйынтыкты кантип билем?</b> EK номерин сактап, «Статусту текшерүү» бөлүмүн тандаңыз.\n\n<b>Шашылыш коркунуч болсо эмне кылам?</b> Боттун жообун күтпөстөн, шашылыш кызматтарга кайрылыңыз.",
+        "privacy": "🔐 <b>Купуялуулук жана маалымат коопсуздугу</b>\n\n• Окуяны түшүндүрүү үчүн зарыл болбосо, аты-жөнүңүздү, үй дарегиңизди, телефонуңузду жана башка адамдардын жеке маалыматтарын жазбаңыз.\n• Сырсөздөрдү, PIN/CVV коддорду, SMS ырастоо коддорун, банк картасынын маалыматтарын же аккаунтка кирүү маалыматтарын эч качан жөнөтпөңүз.\n• Telegram толук анонимдүүлүктү камсыз кылбайт. Бот аркылуу кайрылуу жөнөтүү жөнөтүүчүнү аныктоо мүмкүн эмес деген кепилдик бербейт.\n• Кайрылуунун материалдарын долбоордун ыйгарым укуктуу администраторлору жана кайрылууларды иштеткен адамдар көрүшү мүмкүн. Аларга көрсөтүүгө даяр эмес маалыматты тиркебеңиз.\n• Жөнөтүүдөн мурун скриншоттордо ашыкча жеке маалымат жок экенин текшериңиз. Түп нускаларды өзүңүздө сактаңыз.\n• Кошумча зыян келтириши мүмкүн болгон интимдик сүрөттөрдү жана материалдарды жөнөтпөңүз.",
+    },
+}
+
+
+CATEGORY_TIPS = {
+    "ru": {
+        "cyberstalking": "Укажите платформу, даты и время контактов, ссылки на профили/сообщения и характер повторяющихся действий. Не вступайте в опасную переписку и не пытайтесь взламывать аккаунты.",
+        "bullying": "Опишите, где и как происходят случаи, как часто они повторяются, кто мог быть свидетелем. Сохраните сообщения и даты. Если пострадавший несовершеннолетний, не публикуйте его личные данные.",
+        "domestic_violence": "Укажите только безопасные для вас сведения: когда и где происходили события, есть ли непосредственная угроза и нужна ли срочная помощь. Если устройство контролируется, используйте безопасный способ связи. Не прикладывайте материалы, которые могут подвергнуть вас опасности.",
+        "fraud": "Укажите способ обмана, дату, сумму (если применимо), использованные реквизиты/аккаунты и сохранённые чеки или переписку. Не отправляйте PIN, CVV, пароли и коды подтверждения.",
+        "theft": "Опишите, что именно пропало, примерное время и место, обстоятельства обнаружения и возможных свидетелей. Не пытайтесь самостоятельно задерживать подозреваемых.",
+        "drug_crime": "Укажите известные вам дату, место и наблюдаемые обстоятельства. Не вступайте в контакт с подозреваемыми и не пытайтесь самостоятельно приобретать или перемещать вещества.",
+        "rape": "Опишите только то, чем безопасно поделиться: когда и где произошёл инцидент, есть ли непосредственная опасность и требуется ли медицинская помощь. Не отправляйте интимные изображения. Не нужно подробно описывать травмирующие детали.",
+        "robbery": "Укажите место, примерное время, что было похищено, были ли угрозы или насилие, есть ли свидетели. Если опасность продолжается, сначала уйдите в безопасное место.",
+        "extortion": "Опишите, что требуют, каким способом и когда угрожали, укажите аккаунты/номера и сохранённые сообщения. Не переводите деньги ради проверки и не публикуйте личные данные.",
+        "murder": "Если есть непосредственная угроза или человек может нуждаться в срочной помощи, немедленно обратитесь в экстренные службы. В обращении укажите место, время и только известные вам факты; не перемещайте предметы на месте происшествия.",
+        "cybercrime": "Укажите сайт/приложение, ссылки, дату, способ контакта и сохранённые уведомления. Не открывайте подозрительные ссылки повторно и не сообщайте коды доступа.",
+        "corruption": "Укажите, кто и когда предположительно требовал или предлагал незаконное вознаграждение, в чём заключалась ситуация и какие материалы сохранились. Не провоцируйте и не организуйте самостоятельную проверку.",
+        "crime": "Опишите событие, время, место, последствия и возможных свидетелей. Отделяйте личные наблюдения от информации, полученной от других.",
+        "abuse": "Укажите должность или подразделение, если известно, дату, действие/решение и почему вы считаете его неправомерным. Приложите доступные документы без изменения оригиналов.",
+        "other": "Кратко опишите, что произошло, когда и где, кого это затрагивает и какие факты можно проверить.",
+    },
+    "ky": {
+        "cyberstalking": "Платформаны, байланыш болгон күндөрдү жана убакытты, профиль/билдирүүлөрдүн шилтемелерин жана кайталанган аракеттерди көрсөтүңүз. Кооптуу кат алышууга кирбеңиз жана аккаунттарды бузбаңыз.",
+        "bullying": "Окуялар кайда жана канчалык көп кайталанарын, күбөлөрдү көрсөтүңүз. Билдирүүлөрдү жана даталарды сактаңыз. Жабырлануучу жашы жете элек болсо, анын жеке маалыматтарын жарыялабаңыз.",
+        "domestic_violence": "Өзүңүз үчүн коопсуз болгон маалыматты гана жазыңыз: окуянын убактысы, орду, түз коркунуч бар-жогу жана шашылыш жардам керекпи. Телефон көзөмөлдөнсө, коопсуз байланыш каражатын колдонуңуз.",
+        "fraud": "Алдоонун ыкмасын, күнүн, суммасын (эгер болсо), колдонулган эсеп/аккаунттарды жана сакталган чектерди же кат алышууларды көрсөтүңүз. PIN, CVV, сырсөз жана ырастоо коддорун жөнөтпөңүз.",
+        "theft": "Эмне жоголгонун, болжолдуу убакытты жана жерди, жагдайларды жана күбөлөрдү сүрөттөңүз. Шектүүлөрдү өз алдынча кармоого аракет кылбаңыз.",
+        "drug_crime": "Белгилүү болгон күндү, жерди жана байкаган жагдайларды жазыңыз. Шектүүлөр менен байланышпаңыз жана заттарды өз алдынча сатып албаңыз же ташыбаңыз.",
+        "rape": "Коопсуз бөлүшө ала турган маалыматты гана жазыңыз: окуянын убактысы, орду, түз коркунуч бар-жогу жана медициналык жардам керекпи. Интимдик сүрөттөрдү жөнөтпөңүз; оор деталдарды жазуу милдеттүү эмес.",
+        "robbery": "Окуянын ордун, убактысын, эмне алынганын, коркутуу же күч колдонуу болгон-болбогонун жана күбөлөрдү көрсөтүңүз. Коркунуч уланып жатса, адегенде коопсуз жерге барыңыз.",
+        "extortion": "Эмне талап кылынганын, кандай жол менен жана качан коркутканын, аккаунт/номерлерди жана билдирүүлөрдү көрсөтүңүз. Текшерүү үчүн акча которбоңуз.",
+        "murder": "Түз коркунуч болсо же адамга шашылыш жардам керек болушу мүмкүн болсо, дароо шашылыш кызматтарга кайрылыңыз. Окуянын ордун, убактысын жана белгилүү фактыларды жазыңыз; окуя болгон жердеги буюмдарды жылдырбаңыз.",
+        "cybercrime": "Сайтты/тиркемени, шилтемелерди, күндү, байланыш ыкмасын жана сакталган билдирүүлөрдү көрсөтүңүз. Шектүү шилтемелерди кайра ачпаңыз жана кирүү коддорун бербеңиз.",
+        "corruption": "Мыйзамсыз сый акы талап кылынган же сунушталган жагдайды, күнүн жана сакталган материалдарды көрсөтүңүз. Өз алдынча чагым уюштурбаңыз.",
+        "crime": "Окуяны, убактысын, ордун, кесепеттерин жана күбөлөрдү сүрөттөңүз. Өзүңүз көргөн фактыларды башка адамдардан уккан маалыматтан бөлүңүз.",
+        "abuse": "Белгилүү болсо кызмат ордун же бөлүмдү, күнүн, аракетти/чечимди жана эмне үчүн мыйзамсыз деп эсептей турганыңызды жазыңыз.",
+        "other": "Эмне болгонун, качан жана кайда болгонун, кимге таасир эткенин жана кайсы фактыларды текшерүүгө болорун кыскача жазыңыз.",
+    },
+}
+
+
+def category_keyboard(lang: str, page: int = 0) -> InlineKeyboardMarkup:
+    """Компактный каталог категорий с постраничной навигацией."""
+    categories = TEXT[lang]["categories"]
+    page_size = 6
+    pages = max(1, (len(categories) + page_size - 1) // page_size)
+    page = max(0, min(page, pages - 1))
+    current = categories[page * page_size:(page + 1) * page_size]
     rows = []
-    for label, value in TEXT[lang]["categories"]:
-        rows.append([InlineKeyboardButton(text=label, callback_data=f"category:{value}")])
+    for index in range(0, len(current), 2):
+        pair = current[index:index + 2]
+        rows.append([
+            InlineKeyboardButton(text=label, callback_data=f"category:{value}")
+            for label, value in pair
+        ])
+    if pages > 1:
+        nav = []
+        if page > 0:
+            nav.append(InlineKeyboardButton(
+                text="⬅️ Артка" if lang == "ky" else "⬅️ Назад",
+                callback_data=f"catpage:{page - 1}"
+            ))
+        nav.append(InlineKeyboardButton(text=f"{page + 1}/{pages}", callback_data="catpage:noop"))
+        if page < pages - 1:
+            nav.append(InlineKeyboardButton(
+                text="➡️ Алга" if lang == "ky" else "➡️ Далее",
+                callback_data=f"catpage:{page + 1}"
+            ))
+        rows.append(nav)
     rows.append([InlineKeyboardButton(text=TEXT[lang]["cancel"], callback_data="form:cancel")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+async def category_page(callback: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    lang = get_lang(data)
+    if callback.data.endswith(":noop"):
+        await callback.answer()
+        return
+    if await state.get_state() != Form.category.state:
+        await callback.answer(TEXT[lang]["choose_button"], show_alert=True)
+        return
+    await callback.answer()
+    try:
+        page = int(callback.data.split(":", 1)[1])
+    except (ValueError, IndexError):
+        page = 0
+    await callback.message.edit_reply_markup(reply_markup=category_keyboard(lang, page))
 
 
 # Административные регионы Кыргызской Республики.
@@ -272,18 +434,32 @@ def skip_keyboard(lang: str, stage: str) -> InlineKeyboardMarkup:
     ])
 
 
-def attachment_keyboard(lang: str) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[
+def attachment_keyboard(lang: str, has_files: bool = False) -> InlineKeyboardMarkup:
+    rows = []
+    if has_files:
+        rows.append([InlineKeyboardButton(
+            text="↩️ Удалить последний файл" if lang == "ru" else "↩️ Акыркы файлды өчүрүү",
+            callback_data="attachments:remove_last",
+        )])
+    rows.extend([
         [InlineKeyboardButton(text=TEXT[lang]["finish"], callback_data="attachments:done")],
         [InlineKeyboardButton(text=TEXT[lang]["cancel"], callback_data="form:cancel")],
     ])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def confirmation_keyboard(lang: str) -> InlineKeyboardMarkup:
     t = TEXT[lang]
+    labels = {
+        "ru": ("🗂 Изменить категорию", "📍 Изменить регион/район"),
+        "ky": ("🗂 Категорияны өзгөртүү", "📍 Аймакты өзгөртүү"),
+    }
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text=t["confirm_send"], callback_data="report:submit")],
         [InlineKeyboardButton(text=t["edit_text"], callback_data="report:edit")],
+        [InlineKeyboardButton(text=labels[lang][0], callback_data="report:edit_category")],
+        [InlineKeyboardButton(text=labels[lang][1], callback_data="report:edit_location")],
+        [InlineKeyboardButton(text=t["edit_files"], callback_data="report:edit_files")],
         [InlineKeyboardButton(text=t["cancel"], callback_data="form:cancel")],
     ])
 
@@ -299,6 +475,19 @@ def back_menu_keyboard(lang: str) -> InlineKeyboardMarkup:
 # ============================================================
 
 async def start(message: Message, state: FSMContext):
+    current_state = await state.get_state()
+    data = await state.get_data()
+    if current_state or data.get("pending_uploads"):
+        lang = get_lang(data)
+        warning = (
+            "⚠️ У вас есть незавершённое обращение или файлы, ожидающие загрузки. Команда /start может сбросить черновик и очередь файлов. "
+            "Если хотите продолжить его, нажмите «Главное меню» или /menu. Для сброса используйте /cancel."
+            if lang == "ru" else
+            "⚠️ Сизде бүтө элек кайрылуу же жүктөлө элек файлдар бар. /start черновикти жана файлдардын кезегин тазалашы мүмкүн. "
+            "Улантуу үчүн /menu басыңыз. Тазалоо үчүн /cancel колдонуңуз."
+        )
+        await message.answer(warning, reply_markup=back_menu_keyboard(lang))
+        return
     await state.clear()
     buttons = InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="Понимаю, продолжить / Түшүндүм, улантуу", callback_data="warning:accept")],
@@ -361,32 +550,46 @@ async def menu_action(callback: CallbackQuery, state: FSMContext):
         await callback.message.answer(t["ask_code"], reply_markup=back_menu_keyboard(lang))
 
 
+async def info_action(callback: CallbackQuery, state: FSMContext):
+    await callback.answer()
+    data = await state.get_data()
+    lang = get_lang(data)
+    topic = callback.data.split(":", 1)[1]
+    text = INFO_TEXT[lang].get(topic)
+    if not text:
+        await callback.message.answer(TEXT[lang]["choose_button"])
+        return
+    await callback.message.edit_text(text, reply_markup=back_menu_keyboard(lang))
+
+
 # ============================================================
 # REPORT FORM
 # ============================================================
 
 async def category_selected(callback: CallbackQuery, state: FSMContext):
-    await callback.answer()
     category_value = callback.data.split(":", 1)[1]
     data = await state.get_data()
     lang = get_lang(data)
     allowed = {value for _, value in TEXT[lang]["categories"]}
-    if category_value not in allowed:
-        await callback.message.answer(TEXT[lang]["choose_button"])
+    if await state.get_state() != Form.category.state or category_value not in allowed:
+        await callback.answer(TEXT[lang]["choose_button"], show_alert=True)
         return
+    await callback.answer()
     await state.update_data(category=category_value)
     await state.set_state(Form.region)
-    await callback.message.edit_text(TEXT[lang]["region"], reply_markup=region_keyboard(lang))
+    tip = CATEGORY_TIPS[lang].get(category_value)
+    guidance = ("\n\n<b>Что полезно указать:</b> " if lang == "ru" else "\n\n<b>Эмнени көрсөтүү пайдалуу:</b> ") + html.escape(tip) if tip else ""
+    await callback.message.edit_text(TEXT[lang]["region"] + guidance, reply_markup=region_keyboard(lang))
 
 
 async def region_selected(callback: CallbackQuery, state: FSMContext):
-    await callback.answer()
     region_key = callback.data.split(":", 1)[1]
     data = await state.get_data()
     lang = get_lang(data)
-    if region_key not in REGIONS:
+    if await state.get_state() != Form.region.state or region_key not in REGIONS:
         await callback.answer(TEXT[lang]["choose_button"], show_alert=True)
         return
+    await callback.answer()
     selected_region = REGIONS[region_key][lang]
     await state.update_data(region=selected_region)
     await state.set_state(Form.district)
@@ -397,20 +600,22 @@ async def region_selected(callback: CallbackQuery, state: FSMContext):
 
 
 async def skip_location(callback: CallbackQuery, state: FSMContext):
-    await callback.answer()
     stage = callback.data.split(":", 1)[1]
     data = await state.get_data()
     lang = get_lang(data)
-    if stage == "region" and await state.get_state() == Form.region.state:
+    current = await state.get_state()
+    if stage == "region" and current == Form.region.state:
+        await callback.answer()
         await state.update_data(region=None)
         await state.set_state(Form.district)
         await callback.message.edit_text(TEXT[lang]["district"], reply_markup=skip_keyboard(lang, "district"))
-    elif stage == "district" and await state.get_state() == Form.district.state:
+    elif stage == "district" and current == Form.district.state:
+        await callback.answer()
         await state.update_data(district=None)
         await state.set_state(Form.description)
         await callback.message.edit_text(TEXT[lang]["description"], reply_markup=back_menu_keyboard(lang))
     else:
-        await callback.answer(TEXT[lang]["choose_button"], show_alert=False)
+        await callback.answer(TEXT[lang]["choose_button"], show_alert=True)
 
 
 
@@ -435,26 +640,47 @@ async def description(message: Message, state: FSMContext):
     if len(text) < 30:
         await message.answer(TEXT[lang]["too_short"])
         return
-    if len(text) > 10000:
-        text = text[:10000]
-
-    await state.update_data(description=text)
-    await state.set_state(Form.confirmation)
-
-    category_map = dict(TEXT[lang]["categories"])
-    preview = TEXT[lang]["preview"].format(
-        category=html.escape(category_map.get(data.get("category"), "—")),
-        region=html.escape(data.get("region") or "—"),
-        district=html.escape(data.get("district") or "—"),
-        description=html.escape(text),
-    )
-    await message.answer(preview, reply_markup=confirmation_keyboard(lang))
+    text = text[:10000]
+    await state.update_data(description=text, staged_files=data.get("staged_files", []))
+    await state.set_state(Form.attachments)
+    await message.answer(TEXT[lang]["file_help"], reply_markup=attachment_keyboard(lang))
 
 
-async def submit_report(callback: CallbackQuery, state: FSMContext):
-    await callback.answer()
+async def upload_pending_files(bot: Bot, public_code: str, upload_token: str, items: list[dict[str, Any]]):
+    """Загружает файлы и возвращает (успешно, оставшиеся для повтора)."""
+    remaining = []
+    uploaded = 0
+    async with httpx.AsyncClient(timeout=90) as client:
+        for item in items:
+            try:
+                telegram_file = await bot.get_file(item["file_id"])
+                downloaded = await bot.download_file(telegram_file.file_path)
+                file_bytes = downloaded.getvalue() if hasattr(downloaded, "getvalue") else downloaded.read()
+                if not file_bytes:
+                    raise ValueError("empty file")
+                response = await client.post(
+                    f"{API}/api/v1/reports/{public_code}/attachments",
+                    params={"upload_token": upload_token},
+                    files={"file": (item["filename"], file_bytes, item["content_type"])},
+                )
+                response.raise_for_status()
+                uploaded += 1
+            except Exception:
+                remaining.append(item)
+    return uploaded, remaining
+
+
+async def submit_report(callback: CallbackQuery, state: FSMContext, bot: Bot):
     data = await state.get_data()
     lang = get_lang(data)
+    if data.get("submit_in_progress"):
+        await callback.answer(TEXT[lang]["duplicate_submit"], show_alert=True)
+        return
+    if await state.get_state() != Form.confirmation.state:
+        await callback.answer(TEXT[lang]["choose_button"], show_alert=True)
+        return
+    await callback.answer()
+    await state.update_data(submit_in_progress=True)
     payload = {
         "language": lang,
         "category": data.get("category"),
@@ -470,33 +696,112 @@ async def submit_report(callback: CallbackQuery, state: FSMContext):
             response.raise_for_status()
             result = response.json()
     except httpx.RequestError:
+        await state.update_data(submit_in_progress=False)
         await progress.edit_text(TEXT[lang]["connection_error"])
-        await state.set_state(None)
         return
     except httpx.HTTPStatusError:
+        await state.update_data(submit_in_progress=False)
         await progress.edit_text(TEXT[lang]["server_error"])
-        await state.set_state(None)
         return
     except (ValueError, TypeError):
+        await state.update_data(submit_in_progress=False)
         await progress.edit_text(TEXT[lang]["bad_response"])
-        await state.set_state(None)
         return
 
     public_code = result.get("public_code")
     upload_token = result.get("upload_token")
     if not isinstance(public_code, str) or not re.fullmatch(r"EK-[A-Z0-9]{6,20}", public_code):
+        await state.update_data(submit_in_progress=False)
         await progress.edit_text(TEXT[lang]["bad_response"])
-        await state.set_state(None)
         return
     if not isinstance(upload_token, str) or not upload_token:
+        await state.update_data(submit_in_progress=False)
         await progress.edit_text(TEXT[lang]["bad_response"])
-        await state.set_state(None)
         return
 
-    await state.update_data(public_code=public_code, upload_token=upload_token, attachment_count=0)
+    staged_files = data.get("staged_files", [])
+    uploaded, remaining = await upload_pending_files(bot, public_code, upload_token, staged_files)
+    text = TEXT[lang]["registered"].format(code=html.escape(public_code))
+    if staged_files:
+        text += TEXT[lang]["upload_summary"].format(ok=uploaded, total=len(staged_files))
+    if remaining:
+        text += TEXT[lang]["upload_partial"].format(failed=len(remaining))
+        keyboard = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text=TEXT[lang]["retry_upload"], callback_data="attachments:retry")],
+            [InlineKeyboardButton(text=TEXT[lang]["status"], callback_data="menu:status")],
+        ])
+        await state.clear()
+        await state.update_data(language=lang, pending_uploads=remaining,
+                                pending_public_code=public_code, pending_upload_token=upload_token)
+        await progress.edit_text(text, reply_markup=keyboard)
+        return
+
+    await progress.edit_text(text, reply_markup=main_menu_keyboard(lang))
+    await state.clear()
+
+
+async def retry_failed_uploads(callback: CallbackQuery, state: FSMContext, bot: Bot):
+    data = await state.get_data()
+    lang = get_lang(data)
+    pending = data.get("pending_uploads") or []
+    code = data.get("pending_public_code")
+    token = data.get("pending_upload_token")
+    if data.get("retry_in_progress"):
+        await callback.answer(
+            "Загрузка уже выполняется. Подождите." if lang == "ru" else "Жүктөө жүрүп жатат. Күтүңүз.",
+            show_alert=True,
+        )
+        return
+    if not pending or not code or not token:
+        await callback.answer(TEXT[lang]["retry_none"], show_alert=True)
+        return
+    await callback.answer()
+    await state.update_data(retry_in_progress=True)
+    await callback.message.edit_text(TEXT[lang]["retry_started"])
+    try:
+        uploaded, remaining = await upload_pending_files(bot, code, token, pending)
+    except Exception:
+        await state.update_data(retry_in_progress=False)
+        await callback.message.answer(TEXT[lang]["service_error"])
+        return
+    if remaining:
+        await state.update_data(pending_uploads=remaining, retry_in_progress=False)
+        keyboard = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text=TEXT[lang]["retry_upload"], callback_data="attachments:retry")],
+            [InlineKeyboardButton(text=TEXT[lang]["status"], callback_data="menu:status")],
+        ])
+        await callback.message.edit_text(
+            TEXT[lang]["retry_done"].format(ok=uploaded, failed=len(remaining)),
+            reply_markup=keyboard,
+        )
+        return
+    await state.clear()
+    await callback.message.edit_text(
+        TEXT[lang]["retry_done"].format(ok=uploaded, failed=0),
+        reply_markup=main_menu_keyboard(lang),
+    )
+
+
+async def edit_report_files(callback: CallbackQuery, state: FSMContext):
+    """Возвращает пользователя к вложениям из предварительного просмотра."""
+    data = await state.get_data()
+    lang = get_lang(data)
+    if await state.get_state() != Form.confirmation.state:
+        await callback.answer(TEXT[lang]["choose_button"], show_alert=True)
+        return
+    await callback.answer()
     await state.set_state(Form.attachments)
-    await progress.edit_text(TEXT[lang]["registered"].format(code=html.escape(public_code)))
-    await callback.message.answer(TEXT[lang]["file_help"], reply_markup=attachment_keyboard(lang))
+    staged = list(data.get("staged_files", []))
+    names = "\n".join(
+        f"{i}. {html.escape(str(item.get('filename', 'Файл'))[:90])}"
+        for i, item in enumerate(staged, 1)
+    ) or ("Пока файлов нет." if lang == "ru" else "Азырынча файл жок.")
+    prompt = TEXT[lang]["file_help"] + "\n\n" + TEXT[lang]["file_list"].format(files=names)
+    prompt += "\n\n" + TEXT[lang]["files_updated"]
+    await callback.message.edit_text(
+        prompt,
+        reply_markup=attachment_keyboard(lang, bool(staged)),
+    )
 
 
 async def edit_report_description(callback: CallbackQuery, state: FSMContext):
@@ -507,6 +812,23 @@ async def edit_report_description(callback: CallbackQuery, state: FSMContext):
     await callback.message.answer(TEXT[lang]["description"], reply_markup=back_menu_keyboard(lang))
 
 
+async def edit_report_category(callback: CallbackQuery, state: FSMContext):
+    await callback.answer()
+    data = await state.get_data()
+    lang = get_lang(data)
+    await state.set_state(Form.category)
+    await callback.message.edit_text(TEXT[lang]["choose_category"], reply_markup=category_keyboard(lang))
+
+
+async def edit_report_location(callback: CallbackQuery, state: FSMContext):
+    await callback.answer()
+    data = await state.get_data()
+    lang = get_lang(data)
+    await state.update_data(region=None, district=None)
+    await state.set_state(Form.region)
+    await callback.message.edit_text(TEXT[lang]["region"], reply_markup=region_keyboard(lang))
+
+
 # ============================================================
 # ATTACHMENTS
 # ============================================================
@@ -514,115 +836,146 @@ async def edit_report_description(callback: CallbackQuery, state: FSMContext):
 async def upload_attachment(message: Message, state: FSMContext, bot: Bot):
     data = await state.get_data()
     lang = get_lang(data)
-    public_code = data.get("public_code")
-    upload_token = data.get("upload_token")
-
-    if not public_code or not upload_token:
-        await message.answer(TEXT[lang]["file_error"])
-        await state.clear()
+    staged = list(data.get("staged_files", []))
+    if len(staged) >= 10:
+        await message.answer(TEXT[lang]["file_limit"], reply_markup=attachment_keyboard(lang, bool(staged)))
         return
 
-    file_id = None
-    filename = None
-    content_type = None
-
+    file_id = filename = content_type = None
     file_size = None
     if message.photo:
         photo = message.photo[-1]
-        file_size = photo.file_size
-        file_id = photo.file_id
-        filename = f"telegram_photo_{photo.file_unique_id}.jpg"
-        content_type = "image/jpeg"
+        file_id, file_size = photo.file_id, photo.file_size
+        filename, content_type = f"telegram_photo_{photo.file_unique_id}.jpg", "image/jpeg"
     elif message.document:
         doc = message.document
-        file_id = doc.file_id
-        file_size = doc.file_size
+        file_id, file_size = doc.file_id, doc.file_size
         filename = doc.file_name or f"telegram_document_{doc.file_unique_id}"
         content_type = (doc.mime_type or "application/octet-stream").lower().split(";", 1)[0].strip()
     elif message.video:
         video = message.video
-        file_id = video.file_id
-        file_size = video.file_size
+        file_id, file_size = video.file_id, video.file_size
         filename = video.file_name or f"telegram_video_{video.file_unique_id}.mp4"
         content_type = "video/mp4"
     else:
-        await message.answer(TEXT[lang]["file_help"], reply_markup=attachment_keyboard(lang))
+        await message.answer(TEXT[lang]["file_help"], reply_markup=attachment_keyboard(lang, bool(staged)))
         return
 
-    # Telegram cloud Bot API обычно позволяет скачать файл ботом размером до 20 МБ.
     if file_size and file_size > 20 * 1024 * 1024:
-        size_warning = (
-            "Файл больше 20 МБ. Отправьте файл меньшего размера."
-            if lang == "ru"
-            else "Файл 20 МБдан чоң. Көлөмү азыраак файл жөнөтүңүз."
+        await message.answer(
+            "Файл больше 20 МБ. Отправьте файл меньшего размера." if lang == "ru"
+            else "Файл 20 МБдан чоң. Көлөмү азыраак файл жөнөтүңүз.",
+            reply_markup=attachment_keyboard(lang, bool(staged)),
         )
-        await message.answer(size_warning, reply_markup=attachment_keyboard(lang))
+        return
+    # Дополнительный общий лимит защищает пользователя и сервер от слишком больших пакетов.
+    total_size = sum(int(item.get("file_size") or 0) for item in staged)
+    incoming_size = int(file_size or 0)
+    max_total_size = 50 * 1024 * 1024
+    if total_size + incoming_size > max_total_size:
+        await message.answer(
+            "Общий размер вложений не должен превышать 50 МБ. Удалите файл или отправьте материалы меньшего размера." if lang == "ru"
+            else "Тиркемелердин жалпы көлөмү 50 МБдан ашпашы керек. Файлды өчүрүңүз же көлөмү азыраак материал жөнөтүңүз.",
+            reply_markup=attachment_keyboard(lang, bool(staged)),
+        )
         return
 
     allowed = {
-        "image/jpeg", "image/png", "image/webp",
-        "application/pdf", "application/msword",
+        "image/jpeg", "image/png", "image/webp", "application/pdf", "application/msword",
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "video/mp4", "video/webm",
     }
     if content_type not in allowed:
-        await message.answer(TEXT[lang]["file_type"], reply_markup=attachment_keyboard(lang))
+        await message.answer(TEXT[lang]["file_type"], reply_markup=attachment_keyboard(lang, bool(staged)))
         return
 
-    try:
-        telegram_file = await bot.get_file(file_id)
-        downloaded = await bot.download_file(telegram_file.file_path)
-        file_bytes = downloaded.getvalue() if hasattr(downloaded, "getvalue") else downloaded.read()
-        if not file_bytes:
-            raise ValueError("empty file")
-
-        async with httpx.AsyncClient(timeout=90) as client:
-            response = await client.post(
-                f"{API}/api/v1/reports/{public_code}/attachments",
-                params={"upload_token": upload_token},
-                files={"file": (filename, file_bytes, content_type)},
-            )
-            response.raise_for_status()
-
-        count = int(data.get("attachment_count", 0)) + 1
-        await state.update_data(attachment_count=count)
+    # Убираем путь и управляющие символы из имени, присланного Telegram.
+    filename = re.sub(r"[^\w.() -]", "_", os.path.basename(filename), flags=re.UNICODE).strip(" .")
+    filename = (filename or "attachment")[:180]
+    unique_id = None
+    if message.photo:
+        unique_id = message.photo[-1].file_unique_id
+    elif message.document:
+        unique_id = message.document.file_unique_id
+    elif message.video:
+        unique_id = message.video.file_unique_id
+    if unique_id and any(item.get("file_unique_id") == unique_id for item in staged):
         await message.answer(
-            TEXT[lang]["file_added"].format(name=html.escape(filename), code=html.escape(public_code)),
-            reply_markup=attachment_keyboard(lang),
+            "Этот файл уже прикреплён к обращению." if lang == "ru"
+            else "Бул файл кайрылууга мурда тиркелген.",
+            reply_markup=attachment_keyboard(lang, bool(staged)),
         )
-    except httpx.HTTPStatusError as exc:
-        detail = "Сервер отклонил файл."
-        try:
-            body = exc.response.json()
-            detail = body.get("detail", detail)
-        except Exception:
-            pass
-        await message.answer(TEXT[lang]["file_server_error"].format(detail=html.escape(str(detail))), reply_markup=attachment_keyboard(lang))
-    except Exception:
-        await message.answer(TEXT[lang]["file_error"], reply_markup=attachment_keyboard(lang))
+        return
+    staged.append({"file_id": file_id, "file_unique_id": unique_id,
+                   "filename": filename, "content_type": content_type,
+                   "file_size": incoming_size})
+    await state.update_data(staged_files=staged)
+    await message.answer(TEXT[lang]["file_added_stage"].format(count=len(staged)), reply_markup=attachment_keyboard(lang, True))
+
+
+async def remove_last_attachment(callback: CallbackQuery, state: FSMContext):
+    await callback.answer()
+    data = await state.get_data()
+    lang = get_lang(data)
+    if await state.get_state() != Form.attachments.state:
+        await callback.message.answer(TEXT[lang]["choose_button"])
+        return
+    staged = list(data.get("staged_files", []))
+    if staged:
+        removed = staged.pop()
+        await state.update_data(staged_files=staged)
+        label = "Последний файл удалён из списка." if lang == "ru" else "Акыркы файл тизмеден өчүрүлдү."
+    else:
+        label = "Список файлов уже пуст." if lang == "ru" else "Файлдардын тизмеси бош."
+    await callback.message.answer(
+        label + (f"\nОсталось: {len(staged)}/10" if lang == "ru" else f"\nКалганы: {len(staged)}/10"),
+        reply_markup=attachment_keyboard(lang, bool(staged)),
+    )
 
 
 async def finish_attachments(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     data = await state.get_data()
     lang = get_lang(data)
-    code = data.get("public_code")
-    await state.clear()
-    await callback.message.edit_text(
-        TEXT[lang]["done"].format(code=code or "—"),
-        reply_markup=main_menu_keyboard(lang),
+    if await state.get_state() != Form.attachments.state:
+        await callback.message.answer(TEXT[lang]["choose_button"])
+        return
+    count = len(data.get("staged_files", []))
+    category_map = dict(TEXT[lang]["categories"])
+    preview = TEXT[lang]["preview"].format(
+        category=html.escape(category_map.get(data.get("category"), "—")),
+        region=html.escape(data.get("region") or "—"),
+        district=html.escape(data.get("district") or "—"),
+        description=html.escape(data.get("description") or ""),
     )
+    preview += "\n\n" + TEXT[lang]["review_files"].format(count=count)
+    privacy_note = (
+        "\n\n🔐 <b>Перед отправкой:</b> удалите из текста и файлов ненужные персональные данные, пароли, банковские реквизиты и коды подтверждения. Отправляя обращение, вы понимаете, что материалы могут просматривать уполномоченные обработчики проекта."
+        if lang == "ru" else
+        "\n\n🔐 <b>Жөнөтүүдөн мурун:</b> тексттен жана файлдардан керексиз жеке маалыматтарды, сырсөздөрдү, банк реквизиттерин жана ырастоо коддорун алып салыңыз. Кайрылууну жөнөтүү менен материалдарды долбоордун ыйгарым укуктуу кызматкерлери көрүшү мүмкүн экенин түшүнөсүз."
+    )
+    preview += privacy_note
+    if data.get("staged_files"):
+        file_names = "\n".join(
+            f"{index}. {html.escape(str(item.get('filename', 'Файл'))[:90])}"
+            for index, item in enumerate(data["staged_files"], 1)
+        )
+        preview += "\n\n" + TEXT[lang]["file_list"].format(files=file_names)
+    await state.set_state(Form.confirmation)
+    await callback.message.edit_text(preview, reply_markup=confirmation_keyboard(lang))
 
 
-async def finish_attachments_command(message: Message, state: FSMContext):
+
+
+async def attachments_fallback(message: Message, state: FSMContext):
     data = await state.get_data()
     lang = get_lang(data)
-    code = data.get("public_code")
-    await state.clear()
-    await message.answer(
-        TEXT[lang]["done"].format(code=code or "—"),
-        reply_markup=main_menu_keyboard(lang),
+    prompt = (
+        "На этом шаге отправьте фото, видео или документ либо нажмите «Завершить и проверить»."
+        if lang == "ru" else
+        "Бул кадамда сүрөт, видео же документ жөнөтүңүз же «Аяктоо жана текшерүү» баскычын басыңыз."
     )
+    await message.answer(prompt, reply_markup=attachment_keyboard(lang, bool(data.get("staged_files"))))
 
 
 # ============================================================
@@ -721,7 +1074,14 @@ async def lookup_status(message: Message, state: FSMContext, code: str):
         output = "\n\n".join(lines)
         if len(output) > 3900:
             output = output[:3880] + "\n…"
-        await message.answer(output, reply_markup=main_menu_keyboard(lang))
+        refresh_keyboard = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(
+                text=TEXT[lang]["refresh_status"],
+                callback_data=f"status:refresh:{code}",
+            )],
+            [InlineKeyboardButton(text=TEXT[lang]["home"], callback_data="menu:home")],
+        ])
+        await message.answer(output, reply_markup=refresh_keyboard)
         await state.set_state(None)
 
     except (httpx.RequestError, httpx.HTTPStatusError, ValueError, TypeError):
@@ -729,9 +1089,97 @@ async def lookup_status(message: Message, state: FSMContext, code: str):
         await state.set_state(None)
 
 
+async def refresh_status(callback: CallbackQuery, state: FSMContext):
+    """Повторно получает публичный статус по уже введённому номеру."""
+    await callback.answer()
+    parts = (callback.data or "").split(":", 2)
+    if len(parts) != 3:
+        return
+    code = parts[2]
+    await lookup_status(callback.message, state, code)
+
+
 async def status_code(message: Message, state: FSMContext):
     await lookup_status(message, state, message.text or "")
 
+
+# ============================================================
+# GUIDED DESCRIPTION ASSISTANT (RULE-BASED, NOT GENERATIVE AI)
+# ============================================================
+
+ASSIST_STEPS = {
+    Form.assist_when.state: ("when", Form.assist_where, "assist_where"),
+    Form.assist_where.state: ("where", Form.assist_what, "assist_what"),
+    Form.assist_what.state: ("what", Form.assist_how, "assist_how"),
+    Form.assist_how.state: ("how", Form.assist_witness, "assist_witness"),
+}
+
+async def start_assistant(message: Message, state: FSMContext):
+    data = await state.get_data()
+    lang = get_lang(data)
+    await state.update_data(assist_answers={})
+    await state.set_state(Form.assist_when)
+    await message.answer(TEXT[lang]["assist_intro"], reply_markup=back_menu_keyboard(lang))
+
+async def assistant_menu(callback: CallbackQuery, state: FSMContext):
+    await callback.answer()
+    data = await state.get_data()
+    lang = get_lang(data)
+    await state.update_data(assist_answers={})
+    await state.set_state(Form.assist_when)
+    await callback.message.edit_text(TEXT[lang]["assist_intro"], reply_markup=back_menu_keyboard(lang))
+
+async def assistant_answer(message: Message, state: FSMContext):
+    current = await state.get_state()
+    step = ASSIST_STEPS.get(current)
+    if not step:
+        return
+    data = await state.get_data()
+    lang = get_lang(data)
+    answer = (message.text or "").strip()
+    if not answer:
+        await message.answer(TEXT[lang]["invalid_text"])
+        return
+    answers = dict(data.get("assist_answers") or {})
+    key, next_state, next_prompt = step
+    answers[key] = answer[:1500]
+    await state.update_data(assist_answers=answers)
+    await state.set_state(next_state)
+    await message.answer(TEXT[lang][next_prompt], reply_markup=back_menu_keyboard(lang))
+
+async def assistant_finish(message: Message, state: FSMContext):
+    data = await state.get_data()
+    lang = get_lang(data)
+    answer = (message.text or "").strip()
+    if not answer:
+        await message.answer(TEXT[lang]["invalid_text"])
+        return
+    answers = dict(data.get("assist_answers") or {})
+    answers["witness"] = answer[:1500]
+    labels = {
+        "ru": [("Дата и время", "when"), ("Место", "where"), ("Что произошло", "what"), ("Последовательность и последствия", "how"), ("Свидетели и материалы", "witness")],
+        "ky": [("Күнү жана убактысы", "when"), ("Жери", "where"), ("Эмне болду", "what"), ("Окуянын жүрүшү жана кесепеттери", "how"), ("Күбөлөр жана материалдар", "witness")],
+    }[lang]
+    chunks = []
+    for label, key in labels:
+        value = answers.get(key, "").strip()
+        if value and value.lower() not in {"не знаю", "билбейм", "неизвестно", "белгисиз"}:
+            chunks.append(f"{label}: {value}")
+    draft = "\n\n".join(chunks)
+    await state.update_data(description=draft, assist_answers=None, staged_files=data.get("staged_files", []))
+    await state.set_state(Form.assist_review)
+    await message.answer(TEXT[lang]["assist_done"].format(draft=html.escape(draft[:3500])), reply_markup=back_menu_keyboard(lang))
+
+async def assistant_accept_draft(message: Message, state: FSMContext):
+    data = await state.get_data()
+    lang = get_lang(data)
+    text = (message.text or "").strip()
+    if len(text) < 30:
+        await message.answer(TEXT[lang]["too_short"])
+        return
+    await state.update_data(description=text[:10000], staged_files=data.get("staged_files", []))
+    await state.set_state(Form.attachments)
+    await message.answer(TEXT[lang]["file_help"], reply_markup=attachment_keyboard(lang))
 
 # ============================================================
 # CANCEL / COMMANDS
@@ -742,6 +1190,47 @@ async def cancel(message: Message, state: FSMContext):
     lang = get_lang(data)
     await state.clear()
     await message.answer(TEXT[lang]["cancelled"], reply_markup=main_menu_keyboard(lang))
+
+
+async def info_command(message: Message, state: FSMContext, topic: str):
+    data = await state.get_data()
+    lang = get_lang(data)
+    await message.answer(INFO_TEXT[lang][topic], reply_markup=back_menu_keyboard(lang))
+
+
+async def faq_command(message: Message, state: FSMContext):
+    await info_command(message, state, "faq")
+
+
+async def evidence_command(message: Message, state: FSMContext):
+    await info_command(message, state, "evidence")
+
+
+async def privacy_command(message: Message, state: FSMContext):
+    await info_command(message, state, "privacy")
+
+
+async def draft_command(message: Message, state: FSMContext):
+    """Показывает текущее состояние черновика в рамках текущей сессии бота."""
+    data = await state.get_data()
+    lang = get_lang(data)
+    if not any(data.get(key) for key in ("category", "region", "district", "description", "staged_files")):
+        await message.answer(TEXT[lang]["draft_empty"], reply_markup=main_menu_keyboard(lang))
+        return
+    category_map = dict(TEXT[lang]["categories"])
+    category = category_map.get(data.get("category"), "—")
+    region_key = data.get("region")
+    region = REGIONS.get(region_key, {}).get(lang, "—") if region_key else "—"
+    district = html.escape(str(data.get("district") or "—")[:100])
+    description = html.escape(str(data.get("description") or "—")[:1200])
+    await message.answer(
+        TEXT[lang]["draft_info"].format(
+            category=html.escape(category), region=html.escape(region),
+            district=district, files=len(data.get("staged_files", [])),
+            description=description,
+        ),
+        reply_markup=back_menu_keyboard(lang),
+    )
 
 
 async def status_command(message: Message, state: FSMContext):
@@ -776,27 +1265,48 @@ async def main():
     dp.message.register(start, CommandStart())
     dp.message.register(cancel, Command("cancel"))
     dp.message.register(show_menu, Command("menu"))
-    dp.message.register(finish_attachments_command, Command("done"), Form.attachments)
     dp.message.register(status_command, Command("status"))
+    dp.message.register(draft_command, Command("draft"))
+    dp.message.register(show_menu, Command("help"))
+    dp.message.register(faq_command, Command("faq"))
+    dp.message.register(evidence_command, Command("evidence"))
+    dp.message.register(privacy_command, Command("privacy"))
+    dp.message.register(start_assistant, Command("assist"))
 
     # Callback actions
     dp.callback_query.register(warning_accept, F.data == "warning:accept")
     dp.callback_query.register(warning_decline, F.data == "warning:decline")
     dp.callback_query.register(choose_language, F.data.startswith("lang:"))
     dp.callback_query.register(menu_action, F.data.startswith("menu:"))
+    dp.callback_query.register(info_action, F.data.startswith("info:"))
+    dp.callback_query.register(assistant_menu, F.data == "assist:start")
+    dp.callback_query.register(category_page, F.data.startswith("catpage:"))
     dp.callback_query.register(category_selected, F.data.startswith("category:"))
     dp.callback_query.register(region_selected, F.data.startswith("region:"))
     dp.callback_query.register(skip_location, F.data.startswith("skip:"))
     dp.callback_query.register(finish_attachments, F.data == "attachments:done")
+    dp.callback_query.register(retry_failed_uploads, F.data == "attachments:retry")
+    dp.callback_query.register(refresh_status, F.data.startswith("status:refresh:"))
+    dp.callback_query.register(remove_last_attachment, F.data == "attachments:remove_last")
     dp.callback_query.register(submit_report, F.data == "report:submit")
     dp.callback_query.register(edit_report_description, F.data == "report:edit")
+    dp.callback_query.register(edit_report_category, F.data == "report:edit_category")
+    dp.callback_query.register(edit_report_location, F.data == "report:edit_location")
+    dp.callback_query.register(edit_report_files, F.data == "report:edit_files")
     dp.callback_query.register(cancel_callback, F.data == "form:cancel")
 
     # State-bound messages
     dp.message.register(status_code, Form.status_code)
+    dp.message.register(assistant_answer, Form.assist_when)
+    dp.message.register(assistant_answer, Form.assist_where)
+    dp.message.register(assistant_answer, Form.assist_what)
+    dp.message.register(assistant_answer, Form.assist_how)
+    dp.message.register(assistant_finish, Form.assist_witness)
+    dp.message.register(assistant_accept_draft, Form.assist_review)
     dp.message.register(district, Form.district)
     dp.message.register(description, Form.description)
     dp.message.register(upload_attachment, Form.attachments)
+    dp.message.register(attachments_fallback, Form.attachments)
 
     print("Элдик Көзөмөл: Telegram-бот запущен.")
     try:
