@@ -495,6 +495,16 @@ tr:hover td{background:#12304b!important}
 .trend-value{font-size:10px;color:var(--muted)}
 .trend-bar{width:min(34px,72%);min-height:4px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#42d5ff,#1379d2);box-shadow:0 0 16px #159de633;transition:height .3s}
 .trend-label{font-size:10px;color:var(--muted)}
+.monthly-trend-widget{margin:0 0 16px}
+.monthly-trend-bars{height:210px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(3px,1vw,12px);align-items:end;padding:14px 4px 0;overflow-x:auto}
+.monthly-trend-day{height:100%;min-width:0;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:7px}
+.monthly-trend-value{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.monthly-trend-bar{width:min(34px,76%);min-width:5px;min-height:3px;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#42d5ff,#1379d2);box-shadow:0 0 16px #159de633;transition:height .3s}
+.monthly-trend-label{font-size:10px;color:var(--muted);white-space:nowrap}
+.monthly-trend-summary{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.monthly-trend-chip{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:7px 10px;font-size:11px;color:var(--muted)}
+.monthly-trend-chip b{color:var(--ink);margin-left:4px}
+@media(max-width:650px){.monthly-trend-bars{grid-template-columns:repeat(12,minmax(34px,1fr));height:190px}.monthly-trend-label{font-size:9px}}
 .region-list{display:grid;gap:9px}
 .region-row{display:grid;grid-template-columns:minmax(110px,1fr) 2fr auto;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:11px;background:#091a2c}
 .region-name{font-size:12px;font-weight:700}
@@ -1022,8 +1032,14 @@ tr:hover td{background:#12304b!important}
   <div class="widget"><div class="widget-head"><h3>Оперативная обстановка</h3><span class="pulse-dot">Обновление активно</span></div><div id="overviewAlerts" class="priority-list"></div></div>
  </div>
  <div class="overview-grid">
-  <div class="widget"><div class="widget-head"><h3>Динамика поступления · 7 дней</h3><span class="muted">По дате регистрации</span></div><div id="overviewTrend" class="trend-bars"></div><div class="data-note">График строится по датам обращений, доступным в текущей загруженной выборке. Для полного исторического ряда нужен серверный аналитический endpoint.</div></div>
+  <div class="widget"><div class="widget-head"><h3>Динамика поступления · 7 дней</h3><span class="muted">По дате регистрации</span></div><div id="overviewTrend" class="trend-bars"></div><div class="data-note">График за 7 дней строится по датам обращений, доступным в текущей загруженной выборке.</div></div>
   <div class="widget"><div class="widget-head"><h3>Региональная активность</h3><button class="secondary" type="button" onclick="page('regions')">Подробнее →</button></div><div id="overviewRegions" class="region-list"></div><div class="data-note">Распределение по полю «Регион» в загруженных карточках; это аналитическая сводка, не географическая карта.</div></div>
+ </div>
+ <div class="widget monthly-trend-widget">
+  <div class="widget-head"><h3>Динамика поступления · 12 месяцев</h3><span class="muted">Помесячно · по дате регистрации</span></div>
+  <div id="overviewMonthlyTrend" class="monthly-trend-bars"></div>
+  <div class="monthly-trend-summary" id="overviewMonthlySummary"></div>
+  <div class="data-note">Помесячный график рассчитывается по датам обращений в текущей загруженной выборке. Для точной полной истории, включая обращения вне выборки, нужен серверный аналитический endpoint.</div>
  </div>
  <div class="widget">
   <div class="widget-head"><h3>Быстрые действия</h3><span class="muted">Инструменты администратора</span></div>
@@ -3979,6 +3995,28 @@ function renderTrend(){
  const counts=days.map(d=>cachedReports.filter(r=>r.created_at&&new Date(r.created_at).toDateString()===d.toDateString()).length),max=Math.max(1,...counts);
  days.forEach((d,i)=>{const col=document.createElement('div');col.className='trend-day';const val=document.createElement('span');val.className='trend-value';val.textContent=counts[i];const bar=document.createElement('div');bar.className='trend-bar';bar.style.height=Math.max(4,counts[i]/max*132)+'px';bar.title=counts[i]+' обращений';const label=document.createElement('span');label.className='trend-label';label.textContent=d.toLocaleDateString('ru-RU',{weekday:'short'});col.append(val,bar,label);root.append(col)});
 }
+function renderMonthlyTrend(){
+ const root=$('overviewMonthlyTrend');if(!root)return;root.innerHTML='';
+ const now=new Date(),months=[];
+ for(let i=11;i>=0;i--){months.push(new Date(now.getFullYear(),now.getMonth()-i,1))}
+ const counts=months.map(month=>cachedReports.filter(r=>{
+  if(!r.created_at)return false;const d=new Date(r.created_at);return !Number.isNaN(d.getTime())&&d.getFullYear()===month.getFullYear()&&d.getMonth()===month.getMonth();
+ }).length);
+ const max=Math.max(1,...counts),total=counts.reduce((a,b)=>a+b,0);
+ months.forEach((month,i)=>{
+  const col=document.createElement('div');col.className='monthly-trend-day';
+  const val=document.createElement('span');val.className='monthly-trend-value';val.textContent=counts[i];
+  const bar=document.createElement('div');bar.className='monthly-trend-bar';bar.style.height=Math.max(3,counts[i]/max*142)+'px';
+  const label=document.createElement('span');label.className='monthly-trend-label';label.textContent=month.toLocaleDateString('ru-RU',{month:'short'}).replace('.','');
+  col.title=month.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})+': '+counts[i]+' обращений';bar.title=col.title;
+  col.append(val,bar,label);root.append(col);
+ });
+ const summary=$('overviewMonthlySummary');if(summary){summary.innerHTML='';
+  const peak=Math.max(...counts),peakIndex=counts.indexOf(peak);
+  const items=[['За 12 месяцев',total],['Среднее в месяц',Math.round(total/12*10)/10],['Максимум за месяц',peak+' · '+months[peakIndex].toLocaleDateString('ru-RU',{month:'long',year:'numeric'})]];
+  items.forEach(([label,value])=>{const chip=document.createElement('span');chip.className='monthly-trend-chip';const b=document.createElement('b');b.textContent=value;chip.append(document.createTextNode(label+': '),b);summary.append(chip)});
+ }
+}
 function regionStats(){
  const map=new Map();cachedReports.forEach(r=>{const name=String(r.region||'Регион не указан').trim()||'Регион не указан';if(!map.has(name))map.set(name,{name,total:0,active:0,overdue:0,critical:0});const x=map.get(name);x.total++;if(r.status!=='closed'){x.active++;if(r.due_at&&deadlineInfo(r.due_at).state==='overdue')x.overdue++;if(r.priority==='critical')x.critical++}});return [...map.values()].sort((a,b)=>b.total-a.total)
 }
@@ -4024,7 +4062,7 @@ function renderOverview(){
  if(m.unassigned)alerts.push({title:'Не назначен исполнитель',desc:'Количество обращений: '+m.unassigned+'.',kind:'info'});
  if(!alerts.length)alerts.push({title:'Критических сигналов не обнаружено',desc:'По загруженным данным срочных проблем нет.',kind:'info'});
  const root=$('overviewAlerts');root.innerHTML='';alerts.forEach(a=>{const d=document.createElement('div');d.className='alert-card '+a.kind;const b=document.createElement('div');b.className='alert-body';const t=document.createElement('b');t.textContent=a.title;const small=document.createElement('small');small.textContent=a.desc;b.append(t,small);d.append('●',b);root.append(d)});
- renderTrend();renderRegions('overviewRegions');
+ renderTrend();renderMonthlyTrend();renderRegions('overviewRegions');
  const scope=$('overviewScope');if(scope)scope.textContent=`В выборке: ${m.total} карточек`+(stats.total&&stats.total>m.total?` · всего на сервере: ${stats.total}`:'');
  const updated=$('overviewUpdated');if(updated)updated.textContent='Обновлено: '+new Date().toLocaleTimeString('ru-RU');
 }
