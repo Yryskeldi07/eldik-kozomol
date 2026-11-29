@@ -19,6 +19,7 @@ from aiogram.types import (
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     Message,
+    ReplyKeyboardRemove,
 )
 
 # ============================================================
@@ -88,7 +89,7 @@ TEXT: dict[str, dict[str, str]] = {
         "language": "🌐 Сменить язык",
         "home": "🏠 Главное меню",
         "cancel": "✖️ Отменить",
-        "choose_category": "🗂 <b>Шаг 1 из 4. Категория</b>\nВыберите тему обращения:",
+        "choose_category": "🗂 <b>Шаг 1 из 4. Выберите тему обращения</b>\n\nВыберите наиболее подходящую категорию. Если сомневаетесь, нажмите «Другое» — оператор сможет уточнить тему при проверке. Категория сама по себе не определяет виновность.",
         "region": "📍 <b>Шаг 2 из 4. Регион</b>\nВыберите область или город республиканского значения Кыргызстана:",
         "district": "📍 <b>Шаг 3 из 4. Район</b>\nУкажите район или нажмите «Пропустить».",
         "skip": "Пропустить",
@@ -175,7 +176,7 @@ TEXT: dict[str, dict[str, str]] = {
         "language": "🌐 Тилди өзгөртүү",
         "home": "🏠 Башкы меню",
         "cancel": "✖️ Жокко чыгаруу",
-        "choose_category": "🗂 <b>1/4-кадам. Категория</b>\nКайрылуунун темасын тандаңыз:",
+        "choose_category": "🗂 <b>1/4-кадам. Кайрылуунун темасын тандаңыз</b>\n\nЭң ылайыктуу категорияны тандаңыз. Эгер күмөн санасаңыз, «Башка» баскычын тандаңыз — оператор теманы тактай алат. Категория күнөөнү аныктабайт.",
         "region": "📍 <b>2/4-кадам. Аймак</b>\nКыргызстандын облусун же республикалык маанидеги шаарын тандаңыз:",
         "district": "📍 <b>3/4-кадам. Район</b>\nРайонду көрсөтүңүз же «Өткөрүп жиберүү» баскычын басыңыз.",
         "skip": "Өткөрүп жиберүү",
@@ -360,7 +361,10 @@ def category_keyboard(lang: str, page: int = 0) -> InlineKeyboardMarkup:
     for index in range(0, len(current), 2):
         pair = current[index:index + 2]
         rows.append([
-            InlineKeyboardButton(text=label, callback_data=f"category:{value}")
+            InlineKeyboardButton(
+                text=("🤔 Не уверен — Другое" if lang == "ru" and value == "other" else "🤔 Так эмес — Башка" if lang == "ky" and value == "other" else label),
+                callback_data=f"category:{value}"
+            )
             for label, value in pair
         ])
     if pages > 1:
@@ -475,6 +479,8 @@ def back_menu_keyboard(lang: str) -> InlineKeyboardMarkup:
 # ============================================================
 
 async def start(message: Message, state: FSMContext):
+    # Remove legacy custom reply keyboards left by older bot versions.
+    await message.answer("Меню обновлено. Используйте кнопки под сообщением." if get_lang(await state.get_data()) == "ru" else "Меню жаңыртылды. Билдирүүнүн алдындагы баскычтарды колдонуңуз.", reply_markup=ReplyKeyboardRemove())
     current_state = await state.get_state()
     data = await state.get_data()
     if current_state or data.get("pending_uploads"):
@@ -523,6 +529,8 @@ async def show_menu(message: Message, state: FSMContext):
     data = await state.get_data()
     lang = get_lang(data)
     await state.set_state(None)
+    # Explicitly remove old ReplyKeyboardMarkup from earlier deployments.
+    await message.answer("Обновляю меню…" if lang == "ru" else "Меню жаңыртылууда…", reply_markup=ReplyKeyboardRemove())
     await message.answer(TEXT[lang]["menu"], reply_markup=main_menu_keyboard(lang))
 
 
