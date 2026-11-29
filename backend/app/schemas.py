@@ -9,6 +9,16 @@ Category = Literal[
     "crime",
     "abuse",
     "cybercrime",
+    "cyberstalking",
+    "bullying",
+    "domestic_violence",
+    "fraud",
+    "theft",
+    "drug_crime",
+    "rape",
+    "robbery",
+    "extortion",
+    "murder",
     "other",
 ]
 
