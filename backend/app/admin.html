@@ -136,6 +136,8 @@ textarea{min-height:90px}
 
 .topright{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
 button:disabled{opacity:.55;cursor:not-allowed}
+#topLogoutBtn{background:#9f2635;color:#fff}#backPageBtn{min-width:100px}#topLogoutBtn{min-width:92px}
+@media(max-width:700px){.topright{gap:6px}#backPageBtn,#topLogoutBtn{padding:9px 11px;font-size:12px}.toolbar-status{display:none}}
 button:focus-visible,.nav:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
 .nav{user-select:none}
 .upload-zone{border:1.5px dashed var(--line);border-radius:13px;padding:15px;background:var(--bg);transition:border-color .2s,background .2s}
@@ -753,8 +755,8 @@ tr:hover td{background:#12304b!important}
 
 <div class="topright">
 
-
-
+<button class="secondary" id="backPageBtn" type="button" title="Вернуться на предыдущую страницу">← Назад</button>
+<button class="danger" id="topLogoutBtn" type="button" title="Завершить сеанс">↪ Выйти</button>
 <button class="secondary" id="densityBtn" type="button">Компактный вид</button><button class="secondary" id="themeBtn">Тёмная тема</button>
 
 
@@ -1725,6 +1727,7 @@ const $=id=>document.getElementById(id);
 
 
 let token=localStorage.getItem('ek_token')||'',me=null,current='',staff=[],refreshTimer=null,toastTimer=null;
+let pageHistory=[],activePage='',pageNavigationLock=false;
 let cachedReports=[],cachedStats=null,calendarCursor=new Date(),notificationsReadAt=localStorage.getItem('ek_notifications_read')||'';
 
 
@@ -1919,7 +1922,7 @@ async function api(path,opt={}){
   data={detail:body.slice(0,500)||('Сервер вернул ответ без JSON (HTTP '+response.status+')')};
  }
  if(response.status===401){
-  logout();
+  logout(true);
   throw Error(data.detail||'Сеанс завершён. Войдите в систему повторно.');
  }
  if(response.status===403)throw Error(data.detail||'Недостаточно прав для выполнения этого действия.');
@@ -2028,8 +2031,10 @@ $('app').style.display='none'
 
 
 
-function logout(){
+function logout(force=false){
+ if(!force && token && !window.confirm('Выйти из аккаунта? Несохранённые изменения в открытых формах могут быть потеряны.'))return;
  if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;
+ pageHistory=[];activePage='';
  token='';
 
 
@@ -3950,11 +3955,13 @@ $('oldPassword').value=$('accountNewPassword').value=''
 
 
 
-async function page(p){
-
-
-
-for(let n of ['overview','reports','board','regions','archive','staff','users','audit','analytics','deadlines','notifications','workload','quality','duplicates','settings','help'])$(n+'Page').classList.toggle('hidden',n!==p);
+async function page(p, options={}){
+ const addHistory=options.addHistory!==false;
+ if(!p || p===activePage)return;
+ if(addHistory && activePage)pageHistory.push(activePage);
+ activePage=p;
+ const backBtn=$('backPageBtn');if(backBtn)backBtn.disabled=pageHistory.length===0;
+ for(let n of ['overview','reports','board','regions','archive','staff','users','audit','analytics','deadlines','notifications','workload','quality','duplicates','settings','help'])$(n+'Page').classList.toggle('hidden',n!==p);
 
 
 
@@ -3988,6 +3995,13 @@ if(p==='notifications')buildNotifications();if(p==='workload')renderWorkload();i
 
 
 
+
+function goBackPage(){
+ const previous=pageHistory.pop();
+ const backBtn=$('backPageBtn');if(backBtn)backBtn.disabled=pageHistory.length===0;
+ if(previous)page(previous,{addHistory:false});
+ else page('overview',{addHistory:false});
+}
 
 function renderTrend(){
  const root=$('overviewTrend');if(!root)return;root.innerHTML='';
@@ -4315,9 +4329,10 @@ $('changePassword').onclick=changePassword;
 
 
 
-$('logout').onclick=logout;
-
-
+$('logout').onclick=()=>logout();
+$('topLogoutBtn').onclick=()=>logout();
+$('backPageBtn').onclick=goBackPage;
+$('backPageBtn').disabled=true;
 
 $('densityBtn').onclick=()=>{const compact=document.documentElement.dataset.density!=='compact';document.documentElement.dataset.density=compact?'compact':'comfortable';localStorage.setItem('ek_density',compact?'compact':'comfortable');$('densityBtn').textContent=compact?'Обычный вид':'Компактный вид'};
 document.documentElement.dataset.density=localStorage.getItem('ek_density')||'comfortable';

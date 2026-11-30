@@ -88,6 +88,10 @@ TEXT: dict[str, dict[str, str]] = {
         "privacy": "🔐 Конфиденциальность",
         "language": "🌐 Сменить язык",
         "home": "🏠 Главное меню",
+        "back": "⬅️ Назад",
+        "logout": "🚪 Выйти из меню",
+        "logout_confirm": "Завершить текущую сессию? Незавершённый черновик и список файлов будут очищены. Ваш Telegram-аккаунт останется подключён к Telegram.",
+        "logout_done": "Сессия бота завершена. Чтобы начать снова, нажмите /start.",
         "cancel": "✖️ Отменить",
         "choose_category": "🗂 <b>Шаг 1 из 4. Выберите тему обращения</b>\n\nВыберите наиболее подходящую категорию. Если сомневаетесь, нажмите «Другое» — оператор сможет уточнить тему при проверке. Категория сама по себе не определяет виновность.",
         "region": "📍 <b>Шаг 2 из 4. Регион</b>\nВыберите область или город республиканского значения Кыргызстана:",
@@ -175,6 +179,10 @@ TEXT: dict[str, dict[str, str]] = {
         "privacy": "🔐 Купуялуулук",
         "language": "🌐 Тилди өзгөртүү",
         "home": "🏠 Башкы меню",
+        "back": "⬅️ Артка",
+        "logout": "🚪 Менюдан чыгуу",
+        "logout_confirm": "Учурдагы сессияны бүтүрөсүзбү? Бүтө элек черновик жана файлдардын тизмеси тазаланат. Telegram аккаунтуңуз Telegram ичинде кала берет.",
+        "logout_done": "Боттогу сессия аяктады. Кайра баштоо үчүн /start басыңыз.",
         "cancel": "✖️ Жокко чыгаруу",
         "choose_category": "🗂 <b>1/4-кадам. Кайрылуунун темасын тандаңыз</b>\n\nЭң ылайыктуу категорияны тандаңыз. Эгер күмөн санасаңыз, «Башка» баскычын тандаңыз — оператор теманы тактай алат. Категория күнөөнү аныктабайт.",
         "region": "📍 <b>2/4-кадам. Аймак</b>\nКыргызстандын облусун же республикалык маанидеги шаарын тандаңыз:",
@@ -293,6 +301,7 @@ def main_menu_keyboard(lang: str) -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text=t["privacy"], callback_data="info:privacy")],
         [InlineKeyboardButton(text=t["about"], callback_data="menu:about"),
          InlineKeyboardButton(text=t["language"], callback_data="menu:language")],
+        [InlineKeyboardButton(text=t["logout"], callback_data="menu:logout")],
     ])
 
 
@@ -382,6 +391,7 @@ def category_keyboard(lang: str, page: int = 0) -> InlineKeyboardMarkup:
             ))
         rows.append(nav)
     rows.append([InlineKeyboardButton(text=TEXT[lang]["cancel"], callback_data="form:cancel")])
+    rows.append([InlineKeyboardButton(text=TEXT[lang]["home"], callback_data="menu:home")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -427,6 +437,7 @@ def region_keyboard(lang: str) -> InlineKeyboardMarkup:
     for i in range(0, len(buttons), 2):
         rows.append(buttons[i:i + 2])
     rows.append([InlineKeyboardButton(text=TEXT[lang]["skip"], callback_data="skip:region")])
+    rows.append([InlineKeyboardButton(text=TEXT[lang]["back"], callback_data="form:back:category")])
     rows.append([InlineKeyboardButton(text=TEXT[lang]["cancel"], callback_data="form:cancel")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
@@ -434,6 +445,7 @@ def region_keyboard(lang: str) -> InlineKeyboardMarkup:
 def skip_keyboard(lang: str, stage: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text=TEXT[lang]["skip"], callback_data=f"skip:{stage}")],
+        [InlineKeyboardButton(text=TEXT[lang]["back"], callback_data="form:back:region")],
         [InlineKeyboardButton(text=TEXT[lang]["cancel"], callback_data="form:cancel")],
     ])
 
@@ -447,6 +459,7 @@ def attachment_keyboard(lang: str, has_files: bool = False) -> InlineKeyboardMar
         )])
     rows.extend([
         [InlineKeyboardButton(text=TEXT[lang]["finish"], callback_data="attachments:done")],
+        [InlineKeyboardButton(text=TEXT[lang]["back"], callback_data="form:back:description")],
         [InlineKeyboardButton(text=TEXT[lang]["cancel"], callback_data="form:cancel")],
     ])
     return InlineKeyboardMarkup(inline_keyboard=rows)
@@ -468,9 +481,20 @@ def confirmation_keyboard(lang: str) -> InlineKeyboardMarkup:
     ])
 
 
-def back_menu_keyboard(lang: str) -> InlineKeyboardMarkup:
+def back_menu_keyboard(lang: str, back_to: str | None = None) -> InlineKeyboardMarkup:
+    rows = []
+    if back_to:
+        rows.append([InlineKeyboardButton(text=TEXT[lang]["back"], callback_data=f"form:back:{back_to}")])
+    rows.append([InlineKeyboardButton(text=TEXT[lang]["home"], callback_data="menu:home")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def logout_confirm_keyboard(lang: str) -> InlineKeyboardMarkup:
+    yes = "Да, завершить сессию" if lang == "ru" else "Ооба, сессияны бүтүрүү"
+    no = "Нет, вернуться" if lang == "ru" else "Жок, артка кайтуу"
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=TEXT[lang]["home"], callback_data="menu:home")]
+        [InlineKeyboardButton(text=yes, callback_data="session:logout:confirm")],
+        [InlineKeyboardButton(text=no, callback_data="session:logout:cancel")],
     ])
 
 
@@ -549,6 +573,8 @@ async def menu_action(callback: CallbackQuery, state: FSMContext):
         await callback.message.edit_text(t["choose_language"], reply_markup=language_keyboard())
     elif action == "about":
         await callback.message.edit_text(DISCLAIMER, reply_markup=back_menu_keyboard(lang))
+    elif action == "logout":
+        await callback.message.edit_text(t["logout_confirm"], reply_markup=logout_confirm_keyboard(lang))
     elif action == "new":
         await state.update_data(category=None, region=None, district=None)
         await state.set_state(Form.category)
@@ -621,7 +647,7 @@ async def skip_location(callback: CallbackQuery, state: FSMContext):
         await callback.answer()
         await state.update_data(district=None)
         await state.set_state(Form.description)
-        await callback.message.edit_text(TEXT[lang]["description"], reply_markup=back_menu_keyboard(lang))
+        await callback.message.edit_text(TEXT[lang]["description"], reply_markup=back_menu_keyboard(lang, "district"))
     else:
         await callback.answer(TEXT[lang]["choose_button"], show_alert=True)
 
@@ -638,7 +664,7 @@ async def district(message: Message, state: FSMContext):
         value = ""
     await state.update_data(district=value[:100] or None)
     await state.set_state(Form.description)
-    await message.answer(TEXT[lang]["description"], reply_markup=back_menu_keyboard(lang))
+    await message.answer(TEXT[lang]["description"], reply_markup=back_menu_keyboard(lang, "district"))
 
 
 async def description(message: Message, state: FSMContext):
@@ -1253,6 +1279,47 @@ async def status_command(message: Message, state: FSMContext):
     await lookup_status(message, state, parts[1])
 
 
+async def logout_session(callback: CallbackQuery, state: FSMContext):
+    action = callback.data.split(":")[-1]
+    data = await state.get_data()
+    lang = get_lang(data)
+    await callback.answer()
+    if action == "cancel":
+        await callback.message.edit_text(TEXT[lang]["menu"], reply_markup=main_menu_keyboard(lang))
+        return
+    await state.clear()
+    await callback.message.edit_text(TEXT[lang]["logout_done"])
+
+
+async def back_step(callback: CallbackQuery, state: FSMContext):
+    data = await state.get_data()
+    lang = get_lang(data)
+    target = callback.data.split(":")[-1]
+    current = await state.get_state()
+    allowed = {
+        "category": (Form.region.state, "category"),
+        "region": (Form.district.state, "region"),
+        "district": (Form.description.state, "district"),
+        "description": (Form.attachments.state, "description"),
+    }
+    if target not in allowed or current != allowed[target][0]:
+        await callback.answer(TEXT[lang]["choose_button"], show_alert=True)
+        return
+    await callback.answer()
+    if target == "category":
+        await state.set_state(Form.category)
+        await callback.message.edit_text(TEXT[lang]["choose_category"], reply_markup=category_keyboard(lang))
+    elif target == "region":
+        await state.set_state(Form.region)
+        await callback.message.edit_text(TEXT[lang]["region"], reply_markup=region_keyboard(lang))
+    elif target == "district":
+        await state.set_state(Form.district)
+        await callback.message.edit_text(TEXT[lang]["district"], reply_markup=skip_keyboard(lang, "district"))
+    elif target == "description":
+        await state.set_state(Form.description)
+        await callback.message.edit_text(TEXT[lang]["description"], reply_markup=back_menu_keyboard(lang, "district"))
+
+
 async def cancel_callback(callback: CallbackQuery, state: FSMContext):
     await callback.answer()
     data = await state.get_data()
@@ -1286,6 +1353,8 @@ async def main():
     dp.callback_query.register(warning_decline, F.data == "warning:decline")
     dp.callback_query.register(choose_language, F.data.startswith("lang:"))
     dp.callback_query.register(menu_action, F.data.startswith("menu:"))
+    dp.callback_query.register(logout_session, F.data.startswith("session:logout:"))
+    dp.callback_query.register(back_step, F.data.startswith("form:back:"))
     dp.callback_query.register(info_action, F.data.startswith("info:"))
     dp.callback_query.register(assistant_menu, F.data == "assist:start")
     dp.callback_query.register(category_page, F.data.startswith("catpage:"))
