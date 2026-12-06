@@ -14,6 +14,20 @@ from .models import Report, Status, Staff, AuditEvent, InternalNote, AdminUser, 
 from .schemas import (ReportCreate, ReportCreated, StatusUpdate, StaffCreate, AssignmentUpdate, NoteCreate, ApplicantUpdateCreate, ApplicantUpdatePublish)
 
 app=FastAPI(title='Элдик Көзөмөл API',version='3.0.0',description='Система учёта обращений и внутреннего контроля. Не является государственной приёмной.')
+
+@app.middleware("http")
+async def security_response_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store, private"
+    return response
+
+MAX_PUBLIC_ATTACHMENTS = 10
+MAX_PUBLIC_ATTACHMENT_TOTAL_BYTES = 50 * 1024 * 1024
 origins=[x.strip() for x in settings.cors_origins.split(',') if x.strip()]
 app.add_middleware(CORSMiddleware,allow_origins=origins,allow_methods=['GET','POST','PATCH','DELETE'],allow_headers=['Authorization','Content-Type','X-Actor-Name'])
 security=HTTPBearer(auto_error=False)
@@ -260,10 +274,27 @@ async def public_upload_attachment(
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         'video/mp4','video/webm',
     }
+    public_count = db.scalar(
+        select(func.count()).select_from(Attachment).where(
+            Attachment.report_id == report.id,
+            Attachment.uploaded_by == 'public',
+        )
+    ) or 0
+    if public_count >= MAX_PUBLIC_ATTACHMENTS:
+        raise HTTPException(413, f'Можно прикрепить не более {MAX_PUBLIC_ATTACHMENTS} файлов')
+
+    public_total = db.scalar(
+        select(func.coalesce(func.sum(Attachment.size), 0)).where(
+            Attachment.report_id == report.id,
+            Attachment.uploaded_by == 'public',
+        )
+    ) or 0
     claimed_type=(file.content_type or '').lower().split(';',1)[0].strip()
     limit=settings.max_upload_mb*1024*1024
     data=await file.read(limit+1)
     content_type=validate_upload(data, claimed_type, limit)
+    if public_total + len(data) > MAX_PUBLIC_ATTACHMENT_TOTAL_BYTES:
+        raise HTTPException(413, 'Общий размер вложений не должен превышать 50 МБ')
 
     original_name=Path(file.filename or 'evidence').name[:255] or 'evidence'
     suffix=Path(original_name).suffix.lower()[:10]

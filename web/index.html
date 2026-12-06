@@ -10,7 +10,7 @@
 
 
 
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
 
 
@@ -30,7 +30,7 @@
 
 
 
-<link rel="canonical" href="\_\_SITE_URL\_\_/">
+<link rel="canonical" href="__SITE_URL__/">
 
 
 
@@ -46,7 +46,7 @@
 
 
 
-\*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0}a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0}a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}
 
 
 
@@ -278,7 +278,7 @@ footer{background:#041323;color:#aebdcb;padding:25px 22px;font-size:12px}.footer
 
 
 
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}\*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 
 
 
@@ -579,6 +579,82 @@ h2{font-size:34px;margin:0 0 27px;text-align:center}
 @media(max-width:680px){.tracking-card{padding:18px 14px}.tracking-input-row{flex-direction:column}.tracking-input-row .btn{width:100%}.tracking-meta{grid-template-columns:1fr}}
 
 .form-tools{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.counter{white-space:nowrap;font-weight:700}.draft-note{border-top:1px solid rgba(255,255,255,.12);padding-top:10px}.btn.secondary{background:transparent;border:1px solid currentColor;color:inherit}.copy-code{margin-top:12px;padding:10px 14px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;font-weight:700;cursor:pointer}.result .copy-code{display:block}.result{white-space:pre-line}
+
+
+/* Final responsive and accessibility pass */
+:root{color-scheme:light;scroll-padding-top:92px}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+*,*::before,*::after{box-sizing:border-box}
+body{min-width:320px;overflow-x:hidden}
+img{max-width:100%;height:auto}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #f5c34d;outline-offset:3px}
+.skip-link{position:fixed;left:12px;top:8px;z-index:1000;transform:translateY(-150%);padding:10px 14px;border-radius:8px;background:#fff;color:#10233b;font-weight:800}
+.skip-link:focus{transform:translateY(0)}
+.hero-inner{grid-template-columns:minmax(0, .92fr) minmax(0,1.08fr)}
+.hero-inner>div:first-child{min-width:0}
+.hero-photo{background-position:center;background-size:cover}
+.categories{grid-template-columns:repeat(6,minmax(0,1fr))}
+.category{min-width:0;overflow-wrap:anywhere}
+.form-card,.tracking-card{width:100%}
+input,select,textarea{min-height:48px}
+textarea{min-height:160px}
+.form-tools{align-items:flex-start}
+.counter{flex:none;font-variant-numeric:tabular-nums}
+.result,.tracking-result{overflow-wrap:anywhere;word-break:break-word}
+@media(max-width:1200px){.categories{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:760px){
+ :root{scroll-padding-top:72px}
+ .nav{position:relative;gap:8px}
+ .menu{display:block}
+ .links{display:none;order:3;width:100%;margin:0;flex-direction:column;gap:0}
+ .links.open{display:flex}
+ .links a{padding:13px 10px;border-top:1px solid var(--line)}
+ .actions>.gold{display:none}
+ .hero-inner{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:0;min-height:0}
+ .brand{max-width:calc(100% - 130px)}
+ .brand-name{font-size:clamp(14px,4vw,17px)}
+ .brand-sub{font-size:9px;line-height:1.2}
+ .actions{gap:7px}
+ .langs button{min-width:38px;padding:8px 9px}
+ .links.open{position:absolute;left:0;right:0;top:100%;z-index:30;padding:8px 14px 13px;background:#03182a;border-bottom:1px solid #ffffff25;box-shadow:0 14px 22px #0005}
+ .links a{font-size:14px;padding:13px 10px}
+ .hero-inner>div:first-child{padding:34px 18px 24px}
+ h1{font-size:clamp(34px,10vw,46px);line-height:1.02;overflow-wrap:anywhere}
+ .lead{font-size:clamp(16px,4.6vw,19px);line-height:1.4}
+ .copy{font-size:14px;line-height:1.65}
+ .hero-buttons{display:grid;grid-template-columns:1fr;gap:10px}
+ .hero-buttons .btn{width:100%;min-height:50px}
+ .trust{display:grid;grid-template-columns:1fr;gap:8px;margin-top:18px}
+ .hero-photo.hero-visual{height:clamp(210px,62vw,290px);min-height:0;background-position:center 48%}
+ .categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .category{min-height:116px;padding:13px 10px}
+ .category strong{font-size:13px}
+ .category .icon{font-size:27px}
+ .steps{gap:15px}
+ .info{grid-template-columns:1fr}
+ .form-card{padding:19px 14px;border-radius:16px}
+ .grid{grid-template-columns:minmax(0,1fr);gap:0}
+ .field.full{grid-column:auto}
+ .form-tools{gap:8px;flex-direction:column}
+ .submit-row{display:grid;grid-template-columns:1fr;gap:8px}
+ .submit-row .btn{width:100%;min-width:0}
+ .submit-row .hint{margin:0}
+ .draft-note{margin-top:16px}
+ .tracking-card{padding:17px 13px}
+ .tracking-input-row{display:grid;grid-template-columns:1fr}
+ .tracking-input-row .btn{width:100%}
+ footer{padding:22px 16px calc(22px + env(safe-area-inset-bottom))}
+}
+@media(max-width:360px){
+ .brand-mark{width:40px;height:40px}
+ .brand{gap:7px}
+ .brand-sub{max-width:155px}
+ .langs button{min-width:34px;padding:7px 6px}
+ .category{min-height:108px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+
 </style>
 
 
@@ -611,7 +687,7 @@ h2{font-size:34px;margin:0 0 27px;text-align:center}
 
 
 
-<div class="actions"><div class="langs"><button class="active" data-lang="ky" type="button">Кыр</button><button data-lang="ru" type="button">Рус</button></div><a class="btn gold" href="#report" data-i18n="navCta">Билдирүү берүү</a><button class="menu" id="menu" type="button" aria-label="Меню">☰</button></div>
+<div class="actions"><div class="langs"><button class="active" data-lang="ky" type="button">Кыр</button><button data-lang="ru" type="button">Рус</button></div><a class="btn gold" href="#report" data-i18n="navCta">Билдирүү берүү</a><button class="menu" id="menu" type="button" aria-label="Открыть меню" aria-controls="links" aria-expanded="false">☰</button></div>
 
 
 
@@ -619,7 +695,8 @@ h2{font-size:34px;margin:0 0 27px;text-align:center}
 
 
 
-<main>
+<a class="skip-link" href="#main-content">Перейти к содержанию</a>
+<main id="main-content">
 
 
 
@@ -667,7 +744,7 @@ h2{font-size:34px;margin:0 0 27px;text-align:center}
 
 
 
-<button class="category" type="button" data-category="abuse"><span class="icon">▤</span><strong data-i18n="cat2">Мыйзам бузуу</strong><small data-i18n="cat2d">Мыйзамсыз аракеттер жана чечимдер</small></button>
+<button class="category" type="button" data-category="other"><span class="icon">▤</span><strong data-i18n="cat2">Мыйзам бузуу</strong><small data-i18n="cat2d">Мыйзамсыз аракеттер жана чечимдер</small></button>
 
 
 
@@ -714,11 +791,11 @@ h2{font-size:34px;margin:0 0 27px;text-align:center}
 
 
 
-<div class="info" id="about"><article><h3 data-i18n="aboutTitle">Платформа жөнүндө</h3><p data-i18n="aboutText">«Элдик Көзөмөл» — коомдук мааниге ээ маалыматтарды кабыл алуу жана каттоо үчүн иштелип жаткан көз карандысыз демилге. Билдирүүдө өзүңүз билген фактыларды гана көрсөтүңүз.</p></article><article><h3 data-i18n="privacyTitle">Жеке маалыматтарды коргоо</h3><p data-i18n="privacyText">Формада аты-жөнүңүздү жана байланыш маалыматыңызды көрсөтүү талап кылынбайт. Бирок бул толук анонимдүүлүккө кепилдик бербейт: интернет байланышы жана сервердик журналдар техникалык маалыматтарды камтышы мүмкүн.</p></article></div>
+<div class="info" id="about"><article><h3 data-i18n="aboutTitle">Платформа жөнүндө</h3><p data-i18n="aboutText">«Элдик Көзөмөл» — коомдук мааниге ээ маалыматтарды кабыл алуу жана каттоо үчүн иштелип жаткан платформа. Билдирүүдө өзүңүз билген фактыларды гана көрсөтүңүз.</p></article><article><h3 data-i18n="privacyTitle">Жеке маалыматтарды коргоо</h3><p data-i18n="privacyText">Форма аты-жөнүңүздү же телефон номериңизди талап кылбайт. Бирок 100% анонимдүүлүккө кепилдик берилбейт: интернет-провайдер, хостинг жана колдонулган платформалар техникалык маалыматтарды иштетиши мүмкүн. Telegram аркылуу жөнөтүлгөн билдирүүлөрдө Telegram аккаунтуңузга байланышкан маалыматтар да болушу мүмкүн. Жеке маалыматтарды жана өзүңүздү аныктоого мүмкүндүк берген деталдарды жазбаңыз.</p></article></div>
 
 
 
-<div class="notice" data-i18n="notice">Маанилүү: бул көз карандысыз прототип, мамлекеттик орган же расмий мамлекеттик кабылдама эмес. Өзгөчө кырдаалда тиешелүү ыкчам кызматтарга кайрылыңыз.</div>
+<div class="notice" data-i18n="notice">Маанилүү: бул көз карандысыз техникалык платформа, мамлекеттик орган же расмий мамлекеттик кабылдама эмес. Билдирүүлөр мамлекеттик органдарга автоматтык түрдө жөнөтүлбөйт. Өзгөчө кырдаалда ыкчам кызматтарга түз кайрылыңыз.</div>
 
 
 
@@ -848,11 +925,11 @@ cat18:"Адам өлтүрүү",cat18d:"Адамдын өмүрүнө каршы
 
 
 
-stepsTitle:"Кантип иштейт?",stepsIntro:"Билдирүү жөнөтүү үч жөнөкөй кадамдан турат.",step1:"Багытты тандаңыз",step2:"Маалыматты толтуруңуз",step3:"Билдирүүнү жөнөтүңүз",aboutTitle:"Платформа жөнүндө",aboutText:"«Элдик Көзөмөл» — коомдук мааниге ээ маалыматтарды кабыл алуу жана каттоо үчүн иштелип жаткан көз карандысыз демилге. Билдирүүдө өзүңүз билген фактыларды гана көрсөтүңүз.",privacyTitle:"Жеке маалыматтарды коргоо",privacyText:"Формада аты-жөнүңүздү жана байланыш маалыматыңызды көрсөтүү талап кылынбайт. Бирок бул толук анонимдүүлүккө кепилдик бербейт: интернет байланышы жана сервердик журналдар техникалык маалыматтарды камтышы мүмкүн.",notice:"Маанилүү: бул көз карандысыз прототип, мамлекеттик орган же расмий мамлекеттик кабылдама эмес. Өзгөчө кырдаалда тиешелүү ыкчам кызматтарга кайрылыңыз.",
+stepsTitle:"Кантип иштейт?",stepsIntro:"Билдирүү жөнөтүү үч жөнөкөй кадамдан турат.",step1:"Багытты тандаңыз",step2:"Маалыматты толтуруңуз",step3:"Билдирүүнү жөнөтүңүз",aboutTitle:"Платформа жөнүндө",aboutText:"«Элдик Көзөмөл» — коомдук мааниге ээ маалыматтарды кабыл алуу жана каттоо үчүн иштелип жаткан платформа. Билдирүүдө өзүңүз билген фактыларды гана көрсөтүңүз.",privacyTitle:"Жеке маалыматтарды коргоо",privacyText:"Форма аты-жөнүңүздү же телефон номериңизди талап кылбайт. Бирок 100% анонимдүүлүккө кепилдик берилбейт: интернет-провайдер, хостинг жана колдонулган платформалар техникалык маалыматтарды иштетиши мүмкүн. Telegram аркылуу жөнөтүлгөн билдирүүлөрдө Telegram аккаунтуңузга байланышкан маалыматтар да болушу мүмкүн. Жеке маалыматтарды жана өзүңүздү аныктоого мүмкүндүк берген деталдарды жазбаңыз.",notice:"Маанилүү: бул көз карандысыз техникалык платформа, мамлекеттик орган же расмий мамлекеттик кабылдама эмес. Билдирүүлөр мамлекеттик органдарга автоматтык түрдө жөнөтүлбөйт. Өзгөчө кырдаалда ыкчам кызматтарга түз кайрылыңыз.",
 
 
 
-clearForm:"Форманы тазалоо",draftNote:"Черновик ушул браузер өтмөгүндө гана убактылуу сакталат. Файлдар сакталбайт жана жөнөтүлбөйт.",formKicker:"Онлайн билдирүү",formTitle:"Билдирүү жөнөтүү",formIntro:"Маалыматты мүмкүн болушунча так жана фактыларга таянып жазыңыз.",labelLanguage:"Билдирүүнүн тили",labelCategory:"Категория",labelRegion:"Облус / шаар",labelDistrict:"Район",regionSelect:"Адегенде облус же шаарды тандаңыз",districtSelect:"Адегенде облус же шаарды тандаңыз",labelDescription:"Окуянын сүрөттөлүшү (кеминде 30 белги)",descriptionHint:"Айыптоо же божомол жазбай, өзүңүзгө белгилүү болгон фактыларды гана баяндаңыз. Минималдуу көлөмү — 30 белги.",privacyHint:"Жеке маалыматтарды, сырсөздөрдү жана банк картасынын маалыматтарын жөнөтпөңүз.",labelAttachments:"Далилдерди тиркөө (милдеттүү эмес)",attachmentsHint:"Фото, PDF, DOC, DOCX жана MP4/WEBM видеолорун тиркөөгө болот. Файлдар сиздин билдирүүңүзгө кошулат.",uploading:"Файлдар жүктөлүүдө…",uploadFailed:"Билдирүү катталды, бирок айрым файлдар жүктөлгөн жок:",submit:"Билдирүүнү жөнөтүү",submitHint:"Жөнөткөндөн кийин каттоо номери көрсөтүлөт. Аны сактап коюңуз.",footerTag:"Коомдук билдирүү порталы",footerDisclaimer:"Көз карандысыз прототип. Расмий мамлекеттик орган эмес. Маалыматты жөнөтүүдөн мурда анын тактыгын текшериңиз.",sending:"Жөнөтүлүүдө…",success:"Билдирүү катталды. Каттоо номери:",failed:"Билдирүүнү жөнөтүү мүмкүн болгон жок:",network:"Сервер менен байланышуу мүмкүн болгон жок. Кийинчерээк кайра аракет кылыңыз.",regionPh:"Мисалы, Талас",districtPh:"Мисалы, Бакай-Ата",descPh:"Эмне болду? Сизге белгилүү болгон фактыларды, убактысын жана ордун жазыңыз."
+clearForm:"Форманы тазалоо",draftNote:"Черновик ушул браузер өтмөгүндө гана убактылуу сакталат. Файлдар сакталбайт жана жөнөтүлбөйт.",formKicker:"Онлайн билдирүү",formTitle:"Билдирүү жөнөтүү",formIntro:"Маалыматты мүмкүн болушунча так жана фактыларга таянып жазыңыз.",labelLanguage:"Билдирүүнүн тили",labelCategory:"Категория",labelRegion:"Облус / шаар",labelDistrict:"Район",regionSelect:"Адегенде облус же шаарды тандаңыз",districtSelect:"Адегенде облус же шаарды тандаңыз",labelDescription:"Окуянын сүрөттөлүшү (кеминде 30 белги)",descriptionHint:"Айыптоо же божомол жазбай, өзүңүзгө белгилүү болгон фактыларды гана баяндаңыз. Минималдуу көлөмү — 30 белги.",privacyHint:"Форма аты-жөнүңүздү талап кылбайт, бирок 100% анонимдүүлүк кепилденбейт. Жеке маалыматтарды жана сырсөздөрдү жөнөтпөңүз.",labelAttachments:"Далилдерди тиркөө (милдеттүү эмес)",attachmentsHint:"JPG, PNG, WEBP, PDF, DOC, DOCX жана MP4/WEBM. Эң көп 10 файл, ар бири 10 МБга чейин, жалпысы 50 МБдан ашпасын.",uploading:"Файлдар жүктөлүүдө…",uploadFailed:"Билдирүү катталды, бирок айрым файлдар жүктөлгөн жок:",submit:"Билдирүүнү жөнөтүү",submitHint:"Жөнөткөндөн кийин каттоо номери көрсөтүлөт. Аны сактап коюңуз.",footerTag:"Коомдук билдирүү порталы",footerDisclaimer:"Көз карандысыз техникалык платформа. Мамлекеттик орган эмес. Маалыматты жөнөтүүдөн мурда анын тактыгын текшериңиз.",sending:"Жөнөтүлүүдө…",success:"Билдирүү катталды. Каттоо номери:",failed:"Билдирүүнү жөнөтүү мүмкүн болгон жок:",network:"Сервер менен байланышуу мүмкүн болгон жок. Кийинчерээк кайра аракет кылыңыз.",regionPh:"Мисалы, Талас",districtPh:"Мисалы, Бакай-Ата",descPh:"Эмне болду? Сизге белгилүү болгон фактыларды, убактысын жана ордун жазыңыз."
 
 
 
@@ -893,11 +970,11 @@ cat18:"Убийство",cat18d:"Преступления против жизн�
 
 
 
-stepsTitle:"Как это работает?",stepsIntro:"Отправка сообщения состоит из трёх простых шагов.",step1:"Выберите категорию",step2:"Заполните информацию",step3:"Отправьте сообщение",aboutTitle:"О платформе",aboutText:"«Элдик Көзөмөл» — независимая инициатива, предназначенная для приёма и регистрации информации, представляющей общественный интерес. Указывайте только известные вам факты.",privacyTitle:"Защита персональных данных",privacyText:"Форма не требует указывать ваше имя или контактные данные. Однако это не гарантирует полной анонимности: интернет-соединение и серверные журналы могут содержать технические сведения.",notice:"Важно: это независимый прототип, а не государственный орган или официальная государственная приёмная. При чрезвычайной ситуации обращайтесь в экстренные службы.",
+stepsTitle:"Как это работает?",stepsIntro:"Отправка сообщения состоит из трёх простых шагов.",step1:"Выберите категорию",step2:"Заполните информацию",step3:"Отправьте сообщение",aboutTitle:"О платформе",aboutText:"«Элдик Көзөмөл» — платформа для приёма и регистрации информации, представляющей общественный интерес. Указывайте только известные вам факты.",privacyTitle:"Защита персональных данных",privacyText:"Форма не требует указывать ФИО или номер телефона. Однако 100% анонимность не гарантируется: интернет-провайдер, хостинг и используемые платформы могут обрабатывать технические сведения. При отправке через Telegram могут обрабатываться данные, связанные с вашим Telegram-аккаунтом. Не указывайте личные данные и детали, по которым можно установить вашу личность.",notice:"Важно: это независимая техническая платформа, а не государственный орган или официальная государственная приёмная. Сообщения не направляются в государственные органы автоматически. При чрезвычайной ситуации обращайтесь напрямую в экстренные службы.",
 
 
 
-clearForm:"Очистить форму",draftNote:"Черновик временно хранится только в этой вкладке браузера. Файлы не сохраняются и не отправляются.",formKicker:"Онлайн-сообщение",formTitle:"Отправить сообщение",formIntro:"Излагайте информацию максимально точно и опирайтесь на известные вам факты.",labelLanguage:"Язык сообщения",labelCategory:"Категория",labelRegion:"Область / город",labelDistrict:"Район",regionSelect:"Сначала выберите область или город",districtSelect:"Сначала выберите область или город",labelDescription:"Описание события (не менее 30 символов)",descriptionHint:"Не выдвигайте обвинений и предположений — описывайте только известные вам факты. Минимум — 30 символов.",privacyHint:"Не отправляйте персональные данные, пароли и данные банковских карт.",labelAttachments:"Прикрепить доказательства (необязательно)",attachmentsHint:"Можно прикрепить фото, PDF, DOC, DOCX и видео MP4/WEBM. Файлы будут добавлены к обращению.",uploading:"Загрузка файлов…",uploadFailed:"Обращение зарегистрировано, но некоторые файлы не загрузились:",submit:"Отправить сообщение",submitHint:"После отправки появится регистрационный номер. Сохраните его.",footerTag:"Портал общественных сообщений",footerDisclaimer:"Независимый прототип. Не является государственным органом. Перед отправкой проверьте точность информации.",sending:"Отправка…",success:"Сообщение зарегистрировано. Регистрационный номер:",failed:"Не удалось отправить сообщение:",network:"Не удалось подключиться к серверу. Попробуйте позже.",regionPh:"Например, Талас",districtPh:"Например, Бакай-Ата",descPh:"Что произошло? Укажите известные вам факты, время и место события."
+clearForm:"Очистить форму",draftNote:"Черновик временно хранится только в этой вкладке браузера. Файлы не сохраняются и не отправляются.",formKicker:"Онлайн-сообщение",formTitle:"Отправить сообщение",formIntro:"Излагайте информацию максимально точно и опирайтесь на известные вам факты.",labelLanguage:"Язык сообщения",labelCategory:"Категория",labelRegion:"Область / город",labelDistrict:"Район",regionSelect:"Сначала выберите область или город",districtSelect:"Сначала выберите область или город",labelDescription:"Описание события (не менее 30 символов)",descriptionHint:"Не выдвигайте обвинений и предположений — описывайте только известные вам факты. Минимум — 30 символов.",privacyHint:"Форма не требует ФИО, но 100% анонимность не гарантируется. Не отправляйте личные данные и пароли.",labelAttachments:"Прикрепить доказательства (необязательно)",attachmentsHint:"JPG, PNG, WEBP, PDF, DOC, DOCX и MP4/WEBM. До 10 файлов, каждый до 10 МБ, общий размер — не более 50 МБ.",uploading:"Загрузка файлов…",uploadFailed:"Обращение зарегистрировано, но некоторые файлы не загрузились:",submit:"Отправить сообщение",submitHint:"После отправки появится регистрационный номер. Сохраните его.",footerTag:"Портал общественных сообщений",footerDisclaimer:"Независимая техническая платформа. Не является государственным органом. Перед отправкой проверьте точность информации.",sending:"Отправка…",success:"Сообщение зарегистрировано. Регистрационный номер:",failed:"Не удалось отправить сообщение:",network:"Не удалось подключиться к серверу. Попробуйте позже.",regionPh:"Например, Талас",districtPh:"Например, Бакай-Ата",descPh:"Что произошло? Укажите известные вам факты, время и место события."
 
 
 
@@ -964,7 +1041,7 @@ document.querySelectorAll(".category").forEach(b=>b.addEventListener("click",()=
 
 
 
-$("menu").addEventListener("click",()=>$("links").classList.toggle("open"));document.querySelectorAll("#links a").forEach(a=>a.addEventListener("click",()=>$("links").classList.remove("open")));
+$("menu").addEventListener("click",()=>{const open=$("links").classList.toggle("open");$("menu").setAttribute("aria-expanded",String(open));$("menu").setAttribute("aria-label",open?(lang==="ru"?"Закрыть меню":"Менюну жабуу"):(lang==="ru"?"Открыть меню":"Менюну ачуу"));});document.querySelectorAll("#links a").forEach(a=>a.addEventListener("click",()=>{$("links").classList.remove("open");$("menu").setAttribute("aria-expanded","false");}));
 
 
 
@@ -989,8 +1066,8 @@ $("reportForm").addEventListener("submit",async e=>{
  }
 
  const selectedFiles=Array.from($("attachments").files||[]);
- if(selectedFiles.length>10||selectedFiles.some(file=>file.size>20*1024*1024)){
-  box.textContent=lang==="ru"?"Можно прикрепить не более 10 файлов, каждый размером до 20 МБ.":"10 файлдан ашырбаңыз, ар бири 20 МБдан чоң болбошу керек.";
+ if(selectedFiles.length>10||selectedFiles.some(file=>file.size>10*1024*1024)){
+  box.textContent=lang==="ru"?"Можно прикрепить не более 10 файлов, каждый размером до 10 МБ.":"10 файлдан ашырбаңыз, ар бири 10 МБдан чоң болбошу керек.";
   box.classList.add("error");box.style.display="block";return;
  }
  const totalBytes=selectedFiles.reduce((sum,file)=>sum+file.size,0);
@@ -1045,18 +1122,15 @@ $("reportForm").addEventListener("submit",async e=>{
 
   }
 
-  box.textContent=T[lang].success+" "+d.public_code;
+  let successText=T[lang].success+" "+d.public_code;
+  if(files.length)successText+=" · "+(lang==="ru"?"Файлов загружено: ":"Жүктөлгөн файлдар: ")+(files.length-failed.length)+"/"+files.length;
+  if(failed.length){successText+="\n"+T[lang].uploadFailed+" "+failed.join("; ");box.classList.add("error");}
+  box.textContent=successText;
   const copyButton=document.createElement("button");copyButton.type="button";copyButton.className="copy-code";copyButton.textContent=lang==="ru"?"📋 Скопировать номер обращения":"📋 Кайрылуу номерин көчүрүү";
   copyButton.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(d.public_code);copyButton.textContent=lang==="ru"?"✓ Номер скопирован":"✓ Номер көчүрүлдү";}catch(_){copyButton.textContent=d.public_code;}});
   box.appendChild(copyButton);try{sessionStorage.removeItem(DRAFT_KEY)}catch(_){}
-
-  if(files.length)box.textContent+=" · "+(lang==="ru"?"Файлов загружено: ":"Жүктөлгөн файлдар: ")+(files.length-failed.length)+"/"+files.length;
-
-  if(failed.length){box.textContent+="\n"+T[lang].uploadFailed+" "+failed.join("; ");box.classList.add("error");}
-
   box.style.whiteSpace="pre-line";box.style.display="block";
-
-  $("reportForm").reset();$("language").value=lang;fillRegions();
+  $("reportForm").reset();$("language").value=lang;fillRegions();refreshCounter();refreshFileSummary();
 
   document.querySelectorAll(".category").forEach(x=>x.classList.remove("selected"));
 
