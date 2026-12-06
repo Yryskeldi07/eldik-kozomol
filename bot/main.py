@@ -84,6 +84,7 @@ TEXT: dict[str, dict[str, str]] = {
         "draft_info": "📝 <b>Ваш черновик</b>\n\nКатегория: {category}\nРегион: {region}\nРайон: {district}\nФайлов: {files}/10\n\nОписание: {description}",
         "new_report": "📝 Подать обращение",
         "status": "🔎 Проверить статус",
+        "messages": "💬 Переписка с сотрудниками",
         "refresh_status": "🔄 Обновить статус",
         "about": "🛡️ О проекте",
         "safety": "🚨 Памятка безопасности",
@@ -121,7 +122,7 @@ TEXT: dict[str, dict[str, str]] = {
         "connection_error": "Не удалось подключиться к серверу. Попробуйте позже. Обращение не подтверждено как зарегистрированное.",
         "server_error": "Сервер не принял обращение. Попробуйте позже. Обращение не подтверждено как зарегистрированное.",
         "bad_response": "Сервер вернул некорректный ответ. Не удалось подтвердить регистрацию обращения.",
-        "registered": "✅ <b>Обращение зарегистрировано</b>\n\n<b>Номер:</b> <code>{code}</code>\n\nСохраните номер — он понадобится для проверки статуса.",
+        "registered": "✅ <b>Обращение зарегистрировано</b>\n\n<b>Номер:</b> <code>{code}</code>\n<b>Секретный код переписки:</b> <code>{access_token}</code>\n\nСохраните оба значения. Номер нужен для поиска обращения, секретный код — для чтения и отправки сообщений. Не передавайте секретный код посторонним.",
         "file_added": "📎 Файл <b>{name}</b> прикреплён к обращению <code>{code}</code>.",
         "file_help": "📎 <b>Добавьте доказательства до регистрации</b>\n\nОтправьте фото, видео или документы по одному. Это необязательно — можно продолжить без файлов.\nПоддерживаются JPG, PNG, WEBP, PDF, DOC, DOCX, MP4 и WEBM. Максимум 10 файлов, до 10 МБ каждый.",
         "file_added_stage": "✅ Файл добавлен. Всего: <b>{count}/10</b>. Можете отправить ещё или нажать «Завершить и проверить».",
@@ -175,6 +176,7 @@ TEXT: dict[str, dict[str, str]] = {
         "draft_info": "📝 <b>Сиздин черновигиңиз</b>\n\nКатегория: {category}\nАймак: {region}\nРайон: {district}\nФайлдар: {files}/10\n\nСүрөттөмө: {description}",
         "new_report": "📝 Кайрылуу жөнөтүү",
         "status": "🔎 Кайрылуунун статусу",
+        "messages": "💬 Кызматкерлер менен кат алышуу",
         "refresh_status": "🔄 Статусту жаңыртуу",
         "about": "🛡️ Долбоор жөнүндө",
         "safety": "🚨 Коопсуздук боюнча эскертме",
@@ -212,7 +214,7 @@ TEXT: dict[str, dict[str, str]] = {
         "connection_error": "Серверге туташуу мүмкүн болгон жок. Кийинчерээк аракет кылыңыз. Кайрылуунун катталганы ырасталган жок.",
         "server_error": "Сервер кайрылууну кабыл алган жок. Кийинчерээк аракет кылыңыз.",
         "bad_response": "Сервер туура эмес жооп берди. Кайрылуунун катталганы ырасталган жок.",
-        "registered": "✅ <b>Кайрылуу катталды</b>\n\n<b>Номери:</b> <code>{code}</code>\n\nСтатусун текшерүү үчүн номерди сактап коюңуз.",
+        "registered": "✅ <b>Кайрылуу катталды</b>\n\n<b>Номери:</b> <code>{code}</code>\n<b>Кат алышуунун жашыруун коду:</b> <code>{access_token}</code>\n\nЭки маалыматты тең сактаңыз. Номер кайрылууну табуу үчүн, жашыруун код билдирүүлөрдү окуу жана жөнөтүү үчүн керек. Кодду башка адамдарга бербеңиз.",
         "file_added": "📎 <b>{name}</b> файлы <code>{code}</code> кайрылуусуна тиркелди.",
         "file_help": "📎 <b>Каттоодон мурун далилдерди тиркеңиз</b>\n\nСүрөт, видео же документтерди бирден жөнөтүңүз. Бул милдеттүү эмес — файлсыз да улантууга болот.\nJPG, PNG, WEBP, PDF, DOC, DOCX, MP4 жана WEBM. Эң көп 10 файл, ар бири 10 МБга чейин.",
         "file_added_stage": "✅ Файл кошулду. Жалпы: <b>{count}/10</b>. Дагы жөнөтүңүз же «Текшерип бүтүрүү» баскычын басыңыз.",
@@ -266,6 +268,9 @@ class Form(StatesGroup):
     confirmation = State()
     attachments = State()
     status_code = State()
+    message_code = State()
+    message_token = State()
+    message_text = State()
     assist_when = State()
     assist_where = State()
     assist_what = State()
@@ -298,6 +303,7 @@ def main_menu_keyboard(lang: str) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=[
         [InlineKeyboardButton(text="🚀 Начать / Подать обращение" if lang == "ru" else "🚀 Баштоо / Кайрылуу жөнөтүү", callback_data="menu:new")],
         [InlineKeyboardButton(text=t["status"], callback_data="menu:status")],
+        [InlineKeyboardButton(text="💬 Переписка / Кат алышуу", callback_data="menu:messages")],
         [InlineKeyboardButton(text=t["assist"], callback_data="assist:start")],
         [InlineKeyboardButton(text=t["safety"], callback_data="info:safety")],
         [InlineKeyboardButton(text=t["evidence_guide"], callback_data="info:evidence")],
@@ -663,6 +669,8 @@ async def menu_action(callback: CallbackQuery, state: FSMContext):
         await state.update_data(category=None, region=None, district=None)
         await state.set_state(Form.category)
         await callback.message.edit_text(t["choose_category"], reply_markup=category_keyboard(lang))
+    elif action == "messages":
+        await begin_conversation(callback, state)
     elif action == "status":
         await state.set_state(Form.status_code)
         await callback.message.answer(t["ask_code"], reply_markup=back_menu_keyboard(lang))
@@ -823,7 +831,10 @@ async def submit_report(callback: CallbackQuery, state: FSMContext, bot: Bot):
 
     staged_files = data.get("staged_files", [])
     uploaded, remaining = await upload_pending_files(bot, public_code, upload_token, staged_files)
-    text = TEXT[lang]["registered"].format(code=html.escape(public_code))
+    text = TEXT[lang]["registered"].format(
+        code=html.escape(public_code),
+        access_token=html.escape(upload_token),
+    )
     if staged_files:
         text += TEXT[lang]["upload_summary"].format(ok=uploaded, total=len(staged_files))
     if remaining:
@@ -1442,6 +1453,9 @@ async def main():
 
     # State-bound messages
     dp.message.register(status_code, Form.status_code)
+    dp.message.register(conversation_code, Form.message_code)
+    dp.message.register(conversation_token, Form.message_token)
+    dp.message.register(send_conversation_message, Form.message_text)
     dp.message.register(assistant_answer, Form.assist_when)
     dp.message.register(assistant_answer, Form.assist_where)
     dp.message.register(assistant_answer, Form.assist_what)

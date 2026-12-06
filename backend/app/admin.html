@@ -598,6 +598,14 @@ tr:hover td{background:#12304b!important}
 .applicant-update-date{font-size:11px;color:var(--muted)}
 .applicant-update-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin-top:8px}
 
+
+#adminChatMessages{display:flex;flex-direction:column;gap:10px;max-height:360px;overflow:auto;padding:8px 2px}
+.admin-chat-item{max-width:min(88%,720px);padding:11px 13px;border:1px solid var(--line);border-radius:13px;background:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere}
+.admin-chat-item.staff{align-self:flex-end;background:var(--surface)}
+.admin-chat-item.applicant{align-self:flex-start}
+.admin-chat-head{display:flex;gap:12px;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:6px}
+#adminChatText{min-height:82px}
+@media(max-width:640px){.admin-chat-item{max-width:96%}#adminChatMessages{max-height:300px}}
 </style>
 
 
@@ -1619,6 +1627,15 @@ tr:hover td{background:#12304b!important}
  <div class="section"><b>Опубликованная история для заявителя</b>
   <div id="applicantUpdates" class="history-timeline"><div class="history-empty">Загрузка истории…</div></div>
  </div>
+ <div class="section" id="applicantChatSection">
+  <h3>Переписка с заявителем</h3>
+  <div class="deadline-help">Сообщения в этой переписке видны заявителю в личном доступе по номеру обращения и секретному коду. Внутренние заметки сюда не попадают.</div>
+  <div id="adminChatMessages" class="history-timeline" aria-live="polite"><div class="history-empty">Загрузка переписки…</div></div>
+  <label for="adminChatText">Ответ заявителю</label>
+  <textarea id="adminChatText" rows="3" maxlength="5000" placeholder="Напишите сообщение заявителю…"></textarea>
+  <div class="toolbar" style="margin-top:10px"><button type="button" id="adminChatSend">Отправить сообщение</button><button type="button" class="secondary" id="adminChatRefresh">Обновить</button></div>
+  <div id="adminChatStatus" class="muted" role="status" aria-live="polite" style="margin-top:8px"></div>
+ </div>
 </div>
 
 <div class="section">
@@ -2566,6 +2583,42 @@ async function publishApplicantUpdate(){
  }
 }
 
+async function loadAdminChat(code=current){
+ const root=$('adminChatMessages');if(!root||!code)return;
+ root.replaceChildren();const loading=document.createElement('div');loading.className='history-empty';loading.textContent='Загрузка переписки…';root.append(loading);
+ try{
+  const data=await api('/api/v1/admin/reports/'+encodeURIComponent(code)+'/messages');
+  const items=Array.isArray(data)?data:(Array.isArray(data.items)?data.items:(Array.isArray(data.messages)?data.messages:[]));
+  root.replaceChildren();
+  if(!items.length){const empty=document.createElement('div');empty.className='history-empty';empty.textContent='Сообщений пока нет.';root.append(empty);return;}
+  for(const item of items){
+   const card=document.createElement('article');
+   const sender=String(item.sender_type||item.sender||item.author_type||'applicant').toLowerCase();
+   const isStaff=['staff','admin','operator','employee'].includes(sender);
+   card.className='admin-chat-item '+(isStaff?'staff':'applicant');
+   const head=document.createElement('div');head.className='admin-chat-head';
+   const who=document.createElement('b');who.textContent=isStaff?(item.sender_name||item.author_name||'Сотрудник'):'Заявитель';
+   const when=document.createElement('time');when.textContent=dt(item.created_at||item.sent_at);
+   head.append(who,when);
+   const body=document.createElement('div');body.textContent=item.message||item.body||item.text||'';
+   card.append(head,body);root.append(card);
+  }
+  root.scrollTop=root.scrollHeight;
+ }catch(e){root.innerHTML='';const err=document.createElement('div');err.className='history-empty';err.textContent='Не удалось загрузить переписку: '+e.message;root.append(err);}
+}
+async function sendAdminChatMessage(){
+ const input=$('adminChatText'),status=$('adminChatStatus'),button=$('adminChatSend');
+ const message=(input?.value||'').trim();
+ if(!current||!message){if(status)status.textContent='Введите сообщение.';return;}
+ if(message.length>5000){status.textContent='Сообщение не должно превышать 5000 символов.';return;}
+ button.disabled=true;status.textContent='Отправка…';
+ try{
+  await api('/api/v1/admin/reports/'+encodeURIComponent(current)+'/messages',{method:'POST',body:JSON.stringify({message})});
+  input.value='';status.textContent='Сообщение отправлено.';await loadAdminChat(current);
+ }catch(e){status.textContent='Не удалось отправить сообщение: '+e.message;}
+ finally{button.disabled=false;}
+}
+
 async function openReport(code){
 
 
@@ -2648,6 +2701,8 @@ $('meta').append(d)
 
 
 await loadApplicantUpdates(code);
+await loadAdminChat(code);
+$('adminChatText').value='';$('adminChatStatus').textContent='';
 
 $('notes').innerHTML='';
 
@@ -4329,6 +4384,9 @@ $('changePassword').onclick=changePassword;
 
 
 
+$('adminChatSend').onclick=sendAdminChatMessage;
+$('adminChatRefresh').onclick=()=>loadAdminChat(current);
+$('adminChatText').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')sendAdminChatMessage()});
 $('logout').onclick=()=>logout();
 $('topLogoutBtn').onclick=()=>logout();
 $('backPageBtn').onclick=goBackPage;

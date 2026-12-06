@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select, func, text, or_
 from .config import settings
 from .db import Base, engine, get_db, SessionLocal
-from .models import Report, Status, Staff, AuditEvent, InternalNote, AdminUser, Attachment, InteragencyTransfer, ApplicantUpdate
-from .schemas import (ReportCreate, ReportCreated, StatusUpdate, StaffCreate, AssignmentUpdate, NoteCreate, ApplicantUpdateCreate, ApplicantUpdatePublish)
+from .models import Report, Status, Staff, AuditEvent, InternalNote, AdminUser, Attachment, InteragencyTransfer, ApplicantUpdate, ApplicantMessage
+from .schemas import (ReportCreate, ReportCreated, StatusUpdate, StaffCreate, AssignmentUpdate, NoteCreate, ApplicantUpdateCreate, ApplicantUpdatePublish, ApplicantMessageCreate)
 
 app=FastAPI(title='Элдик Көзөмөл API',version='3.0.0',description='Система учёта обращений и внутреннего контроля. Не является государственной приёмной.')
 
@@ -29,10 +29,10 @@ async def security_response_headers(request: Request, call_next):
 MAX_PUBLIC_ATTACHMENTS = 10
 MAX_PUBLIC_ATTACHMENT_TOTAL_BYTES = 50 * 1024 * 1024
 origins=[x.strip() for x in settings.cors_origins.split(',') if x.strip()]
-app.add_middleware(CORSMiddleware,allow_origins=origins,allow_methods=['GET','POST','PATCH','DELETE'],allow_headers=['Authorization','Content-Type','X-Actor-Name'])
+app.add_middleware(CORSMiddleware,allow_origins=origins,allow_methods=['GET','POST','PATCH','DELETE'],allow_headers=['Authorization','Content-Type','X-Actor-Name','X-Applicant-Token'])
 security=HTTPBearer(auto_error=False)
-ROLES={'superadmin':6,'admin':5,'manager':4,'operator':3,'viewer':1}
-ROLE_LABELS={'superadmin':'Суперадминистратор','admin':'Администратор','manager':'Руководитель','operator':'Оператор','viewer':'Наблюдатель'}
+ROLES={'superadmin':6,'admin':5,'manager':4,'operator':3,'viewer':1,'department_user':2}
+ROLE_LABELS={'superadmin':'Суперадминистратор','admin':'Администратор','manager':'Руководитель','operator':'Оператор','viewer':'Наблюдатель','department_user':'Сотрудник подразделения'}
 UPLOAD_DIR=Path(settings.upload_dir)
 
 def _detect_file_type(data: bytes) -> str | None:
@@ -109,6 +109,16 @@ def current_user(credentials:HTTPAuthorizationCredentials|None=Depends(security)
     return user
 def require_roles(*roles):
     def dep(user:AdminUser=Depends(current_user)):
+        # Department accounts are isolated from the global admin API. Conversely,
+        # department endpoints are reserved for department_user accounts only.
+        if 'department_user' in roles:
+            if user.role != 'department_user':
+                raise HTTPException(403, 'Этот раздел предназначен только для сотрудников подразделений')
+            if not user.department_code:
+                raise HTTPException(403, 'Учётная запись не привязана к подразделению')
+            return user
+        if user.role == 'department_user':
+            raise HTTPException(403,'Доступ разрешён только через кабинет подразделения')
         if ROLES.get(user.role,0)<min(ROLES[r] for r in roles): raise HTTPException(403,'Недостаточно прав')
         return user
     return dep
@@ -123,7 +133,7 @@ def report_dict(r,detail=False):
     d={'public_code':r.public_code,'status':r.status.value,'language':r.language,'category':r.category,'region':r.region,'district':r.district,'created_at':iso(r.created_at),'updated_at':iso(r.updated_at),'assigned_staff_id':r.assigned_staff_id,'priority':r.priority,'due_at':iso(r.due_at)}
     return d|({'description':r.description} if detail else {})
 def user_dict(u):
-    return {'id':u.id,'username':u.username,'email':u.email,'full_name':u.full_name,'role':u.role,'role_label':ROLE_LABELS.get(u.role,u.role),'active':u.active,'created_at':iso(u.created_at),'last_login_at':iso(u.last_login_at)}
+    return {'id':u.id,'username':u.username,'email':u.email,'full_name':u.full_name,'role':u.role,'role_label':ROLE_LABELS.get(u.role,u.role),'department_code':u.department_code,'active':u.active,'created_at':iso(u.created_at),'last_login_at':iso(u.last_login_at)}
 @app.on_event('startup')
 def startup():
     Base.metadata.create_all(bind=engine)
@@ -132,6 +142,16 @@ def startup():
         c.execute(text("ALTER TABLE reports ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()"))
         c.execute(text("ALTER TABLE reports ADD COLUMN IF NOT EXISTS priority VARCHAR(20) DEFAULT 'normal'"))
         c.execute(text("ALTER TABLE reports ADD COLUMN IF NOT EXISTS due_at TIMESTAMPTZ"))
+        c.execute(text("ALTER TABLE reports ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ"))
+        c.execute(text("ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS department_code VARCHAR(160)"))
+        # Additive compatibility migrations for databases created by earlier releases.
+        c.execute(text("ALTER TABLE interagency_transfers ADD COLUMN IF NOT EXISTS recipient_staff_id VARCHAR(36) REFERENCES staff(id) ON DELETE SET NULL"))
+        c.execute(text("ALTER TABLE interagency_transfers ADD COLUMN IF NOT EXISTS receiving_unit VARCHAR(160) NOT NULL DEFAULT ''"))
+        c.execute(text("ALTER TABLE interagency_transfers ADD COLUMN IF NOT EXISTS last_comment TEXT DEFAULT ''"))
+        c.execute(text("CREATE INDEX IF NOT EXISTS ix_reports_archived_at ON reports (archived_at)"))
+        c.execute(text("CREATE INDEX IF NOT EXISTS ix_interagency_transfers_recipient_department ON interagency_transfers (recipient_department)"))
+        # Safe additive migration: existing reports remain active until a superadmin archives them.
+        Base.metadata.create_all(bind=engine)
     # Bootstrap one immutable owner account. Change the initial password immediately after first login.
     if settings.superadmin_password and len(settings.superadmin_password)>=14:
         from sqlalchemy import select
@@ -151,8 +171,7 @@ def public_site(request:Request):
 @app.get('/assets/{filename}', include_in_schema=False)
 def public_assets(filename: str):
     allowed_files = {
-        'eldik-emblem.png',
-        'hero-kyrgyzstan.jpg',
+        'eldik-emblem.svg',
     }
     if filename not in allowed_files:
         raise HTTPException(404, 'Файл не найден')
@@ -178,6 +197,8 @@ def sitemap(request:Request):
 def public_config(): return Response("window.ELDIK_API_BASE = window.location.origin;",media_type='application/javascript')
 @app.get('/admin/',include_in_schema=False)
 def admin_page(): return FileResponse(Path(__file__).with_name('admin.html'))
+@app.get('/department/',include_in_schema=False)
+def department_page(): return FileResponse(Path(__file__).with_name('department.html'))
 @app.get('/health')
 def health(): return {'status':'ok','service':'eldik-kozomol-api','version':'3.0.0'}
 @app.post('/api/v1/auth/login')
@@ -256,6 +277,37 @@ def public_status(public_code: str, db: Session = Depends(get_db)):
         'final_response_at': iso(final_update.created_at) if final_update else None,
         'department': accepted_transfer.recipient_department if accepted_transfer else None,
     }
+def verify_applicant_access(code: str, token: str) -> Report:
+    expected = public_upload_token(code)
+    if not token or not hmac.compare_digest(token, expected):
+        raise HTTPException(403, 'Неверный секретный код доступа. Проверьте его и повторите попытку.')
+    # DB lookup is done by caller after signature check.
+    return True
+
+@app.get('/api/v1/reports/{public_code}/messages')
+def applicant_messages(public_code: str, access_token: str = Header(..., alias='X-Applicant-Token', min_length=32, max_length=128), db: Session = Depends(get_db)):
+    verify_applicant_access(public_code, access_token)
+    report = find_report(db, public_code)
+    rows = db.scalars(select(ApplicantMessage).where(ApplicantMessage.report_id == report.id).order_by(ApplicantMessage.created_at.asc())).all()
+    # Opening the thread marks staff replies as read by applicant.
+    for row in rows:
+        if row.sender_type == 'staff' and row.read_by_applicant_at is None:
+            row.read_by_applicant_at = now()
+    db.commit()
+    return {'public_code': public_code, 'messages': [{'id':m.id,'sender_type':m.sender_type,'message':m.body,'created_at':iso(m.created_at)} for m in rows]}
+
+@app.post('/api/v1/reports/{public_code}/messages', status_code=201)
+def applicant_send_message(public_code: str, p: ApplicantMessageCreate, access_token: str = Header(..., alias='X-Applicant-Token', min_length=32, max_length=128), db: Session = Depends(get_db)):
+    verify_applicant_access(public_code, access_token)
+    report = find_report(db, public_code)
+    body = p.message.strip()
+    if len(body) < 2: raise HTTPException(400, 'Сообщение слишком короткое')
+    if report.archived_at is not None: raise HTTPException(409, 'Обращение находится в архиве. Свяжитесь с администратором для восстановления переписки.')
+    item = ApplicantMessage(report_id=report.id, sender_type='applicant', body=body, author='Заявитель')
+    db.add(item); report.updated_at = now(); audit(db, report, 'applicant', 'Дополнение заявителя', 'Получено новое сообщение по номеру обращения')
+    db.commit(); db.refresh(item)
+    return {'ok': True, 'id': item.id, 'created_at': iso(item.created_at)}
+
 @app.post('/api/v1/reports/{public_code}/attachments')
 async def public_upload_attachment(
     public_code:str,
@@ -327,13 +379,13 @@ async def public_upload_attachment(
 
 @app.get('/api/v1/admin/stats')
 def stats(user:AdminUser=Depends(require_roles('viewer')),db:Session=Depends(get_db)):
-    total=db.scalar(select(func.count()).select_from(Report)) or 0
-    statuses={s.value:db.scalar(select(func.count()).select_from(Report).where(Report.status==s)) or 0 for s in Status}
-    overdue=db.scalar(select(func.count()).select_from(Report).where(Report.due_at<now(),Report.status!=Status.closed)) or 0
+    total=db.scalar(select(func.count()).select_from(Report).where(Report.archived_at.is_(None))) or 0
+    statuses={s.value:db.scalar(select(func.count()).select_from(Report).where(Report.status==s, Report.archived_at.is_(None))) or 0 for s in Status}
+    overdue=db.scalar(select(func.count()).select_from(Report).where(Report.due_at<now(),Report.status!=Status.closed,Report.archived_at.is_(None))) or 0
     return {'total':total,'statuses':statuses,'overdue':overdue}
 @app.get('/api/v1/admin/reports')
 def reports(status:str|None=None,category:str|None=None,region:str|None=None,search:str|None=Query(default=None,max_length=100),assigned_staff_id:str|None=None,priority:str|None=None,limit:int=Query(100,ge=1,le=200),offset:int=Query(0,ge=0),user:AdminUser=Depends(require_roles('viewer')),db:Session=Depends(get_db)):
-    q=select(Report)
+    q=select(Report).where(Report.archived_at.is_(None))
     if status:
         try:q=q.where(Report.status==Status(status))
         except ValueError:raise HTTPException(400,'Неизвестный статус')
@@ -504,6 +556,45 @@ def publish_applicant_update(
     return {'ok': True, 'id': update.id, 'is_published': update.is_published}
 
 
+@app.get('/api/v1/admin/reports/{code}/messages')
+def admin_applicant_messages(code: str, user: AdminUser = Depends(require_roles('viewer')), db: Session = Depends(get_db)):
+    report = find_report(db, code)
+    rows = db.scalars(select(ApplicantMessage).where(ApplicantMessage.report_id == report.id).order_by(ApplicantMessage.created_at.asc())).all()
+    for row in rows:
+        if row.sender_type == 'applicant' and row.read_by_staff_at is None: row.read_by_staff_at = now()
+    db.commit()
+    return {'messages':[{'id':m.id,'sender_type':m.sender_type,'message':m.body,'author':m.author if m.sender_type=='staff' else 'Заявитель','created_at':iso(m.created_at)} for m in rows]}
+
+@app.post('/api/v1/admin/reports/{code}/messages', status_code=201)
+def admin_send_applicant_message(code: str, p: ApplicantMessageCreate, user: AdminUser = Depends(require_roles('operator')), db: Session = Depends(get_db)):
+    report = find_report(db, code); body = p.message.strip()
+    if len(body) < 2: raise HTTPException(400, 'Сообщение слишком короткое')
+    if report.archived_at is not None: raise HTTPException(409, 'Нельзя отправлять сообщения по архивному обращению')
+    item = ApplicantMessage(report_id=report.id, sender_type='staff', body=body, author=user.username)
+    db.add(item); report.updated_at = now(); audit(db, report, user.username, 'Сообщение заявителю', 'Отправлено сообщение в двусторонней переписке')
+    db.commit(); db.refresh(item)
+    return {'ok':True,'id':item.id,'created_at':iso(item.created_at)}
+
+@app.post('/api/v1/admin/reports/archive-existing')
+def archive_existing_reports(user: AdminUser = Depends(require_roles('superadmin')), db: Session = Depends(get_db)):
+    # Explicit, reversible archive operation. Never deletes reports or attachments.
+    rows = db.scalars(select(Report).where(Report.archived_at.is_(None))).all()
+    stamp = now()
+    for report in rows:
+        report.archived_at = stamp
+        audit(db, report, user.username, 'Архивирование', 'Обращение перенесено в архив для начала нового рабочего периода')
+    db.commit()
+    return {'archived':len(rows),'archived_at':iso(stamp),'message':'Обращения архивированы, данные и вложения сохранены.'}
+
+@app.post('/api/v1/admin/reports/restore-archive')
+def restore_archived_reports(user: AdminUser = Depends(require_roles('superadmin')), db: Session = Depends(get_db)):
+    rows = db.scalars(select(Report).where(Report.archived_at.is_not(None))).all()
+    for report in rows:
+        report.archived_at = None
+        audit(db, report, user.username, 'Восстановление из архива', 'Обращение возвращено в активный список')
+    db.commit()
+    return {'restored':len(rows),'message':'Архивированные обращения восстановлены.'}
+
 @app.post('/api/v1/admin/reports/{code}/notes')
 def add_note(code:str,p:dict,user:AdminUser=Depends(require_roles('operator')),db:Session=Depends(get_db)):
     body=str(p.get('body','')).strip()
@@ -655,7 +746,7 @@ async def delete_attachment(
 
 
 # -------------------- Межведомственная маршрутизация --------------------
-ALLOWED_RECIPIENTS={"ГУУР МВД КР","СВР МВД КР","Академия МВД КР","СОП"}
+ALLOWED_RECIPIENTS={"СОБ","ГУУР","СВР","Академия МВД КР"}
 TRANSFER_TYPES={"execution","review","assistance","joint","information"}
 TRANSFER_STATUSES={"pending","accepted","rejected","completed"}
 
@@ -667,10 +758,14 @@ def create_transfer(code:str,p:dict,user:AdminUser=Depends(require_roles('manage
     recipient=str(p.get('recipient_department') or p.get('to_department') or p.get('destination_department') or '').strip()
     if not recipient or len(recipient)>160:
         raise HTTPException(400,'Укажите корректное подразделение-получателя')
-    # Known recipients are explicitly recognized. A custom destination is recorded as a
-    # manually specified destination; this API does not transmit data to that agency.
-    if recipient not in ALLOWED_RECIPIENTS and not p.get('department_code') == 'Другое подразделение':
-        raise HTTPException(400,'Выберите разрешённое подразделение-получателя или укажите другое подразделение')
+    # The recipient values must match the department codes used by department accounts.
+    # For 'Другое подразделение', the UI sends the exact custom name as recipient and
+    # keeps department_code='Другое подразделение' only to identify the custom-entry flow.
+    is_custom = str(p.get('department_code') or '').strip() == 'Другое подразделение'
+    if recipient not in ALLOWED_RECIPIENTS and not is_custom:
+        raise HTTPException(400,'Выберите подразделение из списка или укажите другое подразделение')
+    if is_custom and (len(recipient) < 2 or recipient == 'Другое подразделение'):
+        raise HTTPException(400,'Укажите точное название другого подразделения')
 
     transfer_type=str(p.get('transfer_type','review'))
     if transfer_type not in TRANSFER_TYPES:
@@ -814,14 +909,77 @@ def transfer_dict(t):
         'updated_at':iso(t.updated_at)
     }
 
+# -------------------- Изолированный кабинет принимающего подразделения --------------------
+def department_transfer_or_404(transfer_id: str, user: AdminUser, db: Session):
+    if user.role != 'department_user' or not user.department_code:
+        raise HTTPException(403, 'Учётная запись не привязана к подразделению')
+    transfer = db.scalar(select(InteragencyTransfer).where(
+        InteragencyTransfer.id == transfer_id,
+        InteragencyTransfer.recipient_department == user.department_code,
+    ))
+    if not transfer:
+        raise HTTPException(404, 'Передача не найдена или не принадлежит вашему подразделению')
+    return transfer
+
+@app.get('/api/v1/department/me')
+def department_me(user: AdminUser = Depends(require_roles('department_user'))):
+    return {'username': user.username, 'full_name': user.full_name, 'department': user.department_code, 'role': user.role}
+
+@app.get('/api/v1/department/transfers')
+def department_transfers(status: str | None = None, limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0), user: AdminUser = Depends(require_roles('department_user')), db: Session = Depends(get_db)):
+    q = select(InteragencyTransfer).where(InteragencyTransfer.recipient_department == user.department_code)
+    if status:
+        if status not in TRANSFER_STATUSES: raise HTTPException(400, 'Некорректный статус')
+        q = q.where(InteragencyTransfer.status == status)
+    rows = db.scalars(q.order_by(InteragencyTransfer.created_at.desc()).offset(offset).limit(limit)).all()
+    result=[]
+    for t in rows:
+        r=db.get(Report,t.report_id)
+        if r is None: continue
+        result.append({'transfer':transfer_dict(t),'report':{'public_code':r.public_code,'status':r.status.value,'category':r.category,'region':r.region,'district':r.district,'description':r.description,'created_at':iso(r.created_at),'priority':r.priority,'due_at':iso(r.due_at)}})
+    return {'department':user.department_code,'items':result}
+
+@app.get('/api/v1/department/transfers/{transfer_id}')
+def department_transfer_detail(transfer_id: str, user: AdminUser = Depends(require_roles('department_user')), db: Session = Depends(get_db)):
+    t=department_transfer_or_404(transfer_id,user,db); r=db.get(Report,t.report_id)
+    return {'transfer':transfer_dict(t),'report':{'public_code':r.public_code,'status':r.status.value,'category':r.category,'region':r.region,'district':r.district,'description':r.description,'created_at':iso(r.created_at),'priority':r.priority,'due_at':iso(r.due_at)},'attachments':[{'id':a.id,'name':a.original_name,'size':a.size,'content_type':a.content_type,'created_at':iso(a.created_at)} for a in db.scalars(select(Attachment).where(Attachment.report_id==r.id)).all()]}
+
+@app.post('/api/v1/department/transfers/{transfer_id}/accept')
+def department_accept_transfer(transfer_id: str, user: AdminUser = Depends(require_roles('department_user')), db: Session = Depends(get_db)):
+    t=department_transfer_or_404(transfer_id,user,db)
+    if t.status!='pending': raise HTTPException(409,'Передача уже обработана')
+    t.status='accepted'; t.updated_at=now(); r=db.get(Report,t.report_id)
+    audit(db,r,user.username,'Подразделение подтвердило приём',user.department_code); db.commit(); return transfer_dict(t)
+
+@app.post('/api/v1/department/transfers/{transfer_id}/reject')
+def department_reject_transfer(transfer_id: str, p: dict, user: AdminUser = Depends(require_roles('department_user')), db: Session = Depends(get_db)):
+    t=department_transfer_or_404(transfer_id,user,db)
+    if t.status!='pending': raise HTTPException(409,'Передача уже обработана')
+    comment=str(p.get('comment') or '').strip()
+    if len(comment)<5 or len(comment)>2000: raise HTTPException(400,'Укажите причину отказа (5–2000 символов)')
+    t.status='rejected'; t.last_comment=comment; t.updated_at=now(); r=db.get(Report,t.report_id)
+    audit(db,r,user.username,'Подразделение отклонило передачу',comment); db.commit(); return transfer_dict(t)
+
+@app.post('/api/v1/department/transfers/{transfer_id}/response')
+def department_response(transfer_id: str, p: dict, user: AdminUser = Depends(require_roles('department_user')), db: Session = Depends(get_db)):
+    t=department_transfer_or_404(transfer_id,user,db)
+    if t.status not in ('accepted','completed'): raise HTTPException(409,'Сначала подтвердите получение передачи')
+    body=str(p.get('message') or '').strip()
+    if len(body)<2 or len(body)>5000: raise HTTPException(400,'Ответ должен содержать 2–5000 символов')
+    r=db.get(Report,t.report_id)
+    msg=ApplicantMessage(report_id=r.id,sender_type='staff',body=body,author=user.username)
+    db.add(msg); t.last_comment=body; t.updated_at=now(); r.updated_at=now()
+    audit(db,r,user.username,'Ответ подразделения по переданному обращению',user.department_code)
+    db.commit(); return {'ok':True,'message_id':msg.id,'created_at':iso(msg.created_at)}
+
 @app.get('/api/v1/admin/analytics/summary')
 def analytics_summary(user:AdminUser=Depends(require_roles('manager')),db:Session=Depends(get_db)):
-    total=db.scalar(select(func.count()).select_from(Report)) or 0
+    total=db.scalar(select(func.count()).select_from(Report).where(Report.archived_at.is_(None))) or 0
     by_region=db.execute(select(Report.region,func.count()).group_by(Report.region).order_by(func.count().desc())).all()
     by_category=db.execute(select(Report.category,func.count()).group_by(Report.category).order_by(func.count().desc())).all()
     by_priority=db.execute(select(Report.priority,func.count()).group_by(Report.priority)).all()
     by_status=db.execute(select(Report.status,func.count()).group_by(Report.status)).all()
-    overdue=db.scalar(select(func.count()).select_from(Report).where(Report.due_at<now(),Report.status!=Status.closed)) or 0
+    overdue=db.scalar(select(func.count()).select_from(Report).where(Report.due_at<now(),Report.status!=Status.closed,Report.archived_at.is_(None))) or 0
     return {'total':total,'overdue':overdue,'regions':[{'name':n or 'Не указан', 'count':c} for n,c in by_region],'categories':[{'name':n or 'Не указана','count':c} for n,c in by_category],'priorities':[{'name':n,'count':c} for n,c in by_priority],'statuses':[{'name':n.value if hasattr(n,'value') else str(n),'count':c} for n,c in by_status]}
 
 @app.get('/api/v1/admin/security/overview')
@@ -839,10 +997,12 @@ def user_create(p:dict,user:AdminUser=Depends(require_roles('superadmin')),db:Se
     username=str(p.get('username','')).strip();email=str(p.get('email','')).strip().lower();password=str(p.get('password',''));role=str(p.get('role','operator'))
     if not username or len(username)>80 or '@' in username:raise HTTPException(400,'Укажите корректный логин')
     if '@' not in email or len(email)>254:raise HTTPException(400,'Укажите корректный email')
-    if role not in ('admin','manager','operator','viewer'):raise HTTPException(400,'Недопустимая роль. SUPERADMIN нельзя назначить через панель.')
+    if role not in ('admin','manager','operator','viewer','department_user'):raise HTTPException(400,'Недопустимая роль. SUPERADMIN нельзя назначить через панель.')
+    department_code=str(p.get('department_code') or '').strip() if role=='department_user' else None
+    if role=='department_user' and (not department_code or len(department_code)>160):raise HTTPException(400,'Для учётной записи подразделения обязательно укажите точное название подразделения')
     if len(password)<14:raise HTTPException(400,'Пароль должен содержать не менее 14 символов')
     if db.scalar(select(AdminUser).where(or_(func.lower(AdminUser.username)==username.lower(),func.lower(AdminUser.email)==email.lower()))):raise HTTPException(409,'Логин или email уже занят')
-    u=AdminUser(username=username,email=email,full_name=str(p.get('full_name',''))[:160],password_hash=hash_password(password),role=role,active=True);db.add(u);db.commit();db.refresh(u);return user_dict(u)
+    u=AdminUser(username=username,email=email,full_name=str(p.get('full_name',''))[:160],password_hash=hash_password(password),role=role,department_code=department_code,active=True);db.add(u);db.commit();db.refresh(u);return user_dict(u)
 @app.patch('/api/v1/admin/users/{user_id}')
 def user_update(user_id:str,p:dict,user:AdminUser=Depends(require_roles('superadmin')),db:Session=Depends(get_db)):
     target=db.get(AdminUser,user_id)

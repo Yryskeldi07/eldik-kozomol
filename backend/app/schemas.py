@@ -1,9 +1,10 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
+# Категории сохранены из исходного файла пользователя.
 Category = Literal[
     "corruption",
     "crime",
@@ -67,9 +68,7 @@ class NoteCreate(BaseModel):
     body: str = Field(min_length=1, max_length=5000)
 
 
-# Публичное обновление для заявителя.
-# author намеренно не передаётся в публичной схеме, чтобы не раскрывать
-# персональные данные сотрудника.
+# Публичное обновление для заявителя. Имя сотрудника в публичную схему не включается.
 class ApplicantUpdateCreate(BaseModel):
     update_type: ApplicantUpdateType = "progress"
     message: str = Field(min_length=3, max_length=5000)
@@ -95,3 +94,36 @@ class ApplicantStatusResponse(BaseModel):
     final_response: str | None = None
     final_response_at: datetime | None = None
     department: str | None = None
+
+
+# Сообщение в двусторонней переписке. Отправителя и report_id определяет сервер,
+# поэтому клиент не может подменить роль отправителя или привязать сообщение к другому делу.
+class ApplicantMessageCreate(BaseModel):
+    message: str = Field(min_length=2, max_length=5000)
+
+
+class ApplicantMessageResponse(BaseModel):
+    id: str
+    sender_type: Literal["applicant", "staff"]
+    message: str
+    created_at: datetime
+
+
+class ApplicantConversationResponse(BaseModel):
+    public_code: str
+    messages: list[ApplicantMessageResponse] = Field(default_factory=list)
+
+
+# Запрещаем случайно принимать дополнительные поля в критичных входных схемах.
+# При этом не меняем существующие имена полей, чтобы сохранить совместимость API.
+for _schema in (
+    ReportCreate,
+    StatusUpdate,
+    StaffCreate,
+    AssignmentUpdate,
+    NoteCreate,
+    ApplicantUpdateCreate,
+    ApplicantUpdatePublish,
+    ApplicantMessageCreate,
+):
+    _schema.model_config = ConfigDict(extra="forbid")

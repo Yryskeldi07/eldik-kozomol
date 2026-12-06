@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173b68">
+<title>Кабинет подразделения — Элдик Көзөмөл</title>
+<style>
+:root{font-family:Inter,system-ui,Arial,sans-serif;color:#172033;background:#f3f6fb;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}
+.wrap{max-width:1100px;margin:32px auto;padding:0 16px}
+.card{background:#fff;border:1px solid #e1e7f0;border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 5px 22px #15233b0a}
+h1{margin:0 0 8px;font-size:25px}h2{margin:0 0 12px;font-size:21px}h3{margin:22px 0 9px;font-size:16px}
+.muted{color:#68758a}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+input,select,textarea{padding:11px 13px;border:1px solid #ccd5e2;border-radius:10px;width:100%;background:#fff;color:#172033}
+textarea{resize:vertical;min-height:100px;line-height:1.5}
+button{cursor:pointer;background:#173b68;color:#fff;border:0;border-radius:10px;padding:11px 15px;font-weight:650}
+button:disabled{opacity:.55;cursor:not-allowed}button.secondary{background:#eaf0f8;color:#183454}button.danger{background:#9e3030}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.row button{width:auto}.hidden{display:none!important}
+.item{border:1px solid #e1e7f0;border-radius:13px;padding:16px;margin:12px 0;background:#fff}
+.tag{display:inline-block;padding:5px 10px;border-radius:20px;background:#edf3fb;font-size:12px;margin:3px;color:#183454}
+.tag.pending{background:#fff4d8;color:#805400}.tag.accepted{background:#e4f6eb;color:#176a43}.tag.rejected{background:#fde9e9;color:#9e3030}.tag.completed{background:#e7edff;color:#304b91}
+.desc{white-space:pre-wrap;line-height:1.6;margin:12px 0;overflow-wrap:anywhere}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.error{color:#a32727}.success{color:#176a43}.empty{padding:20px 8px;text-align:center}
+.meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.actions{margin-top:14px}
+#actionMsg,#loginMsg{white-space:pre-wrap;margin-top:10px}
+.attach{padding:9px 11px;background:#f5f7fb;border-radius:9px;margin:6px 0;overflow-wrap:anywhere}
+@media(max-width:600px){.wrap{margin:12px auto;padding:0 10px}.card{padding:15px;border-radius:13px}.item{padding:13px}h1{font-size:21px}.row>*{flex:1}.row select{width:100%!important}.row button{width:100%}.top .row{width:100%}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section class="card">
+ <div class="top">
+  <div><h1>Кабинет принимающего подразделения</h1><div class="muted">Элдик Көзөмөл · доступ только к передачам вашего подразделения</div></div>
+  <button id="logout" class="secondary hidden" style="width:auto">Выйти</button>
+ </div>
+</section>
+
+<section id="login" class="card">
+ <h2>Вход сотрудника</h2>
+ <p class="muted">Войдите под учётной записью, закреплённой за вашим подразделением. Доступ к передачам дополнительно проверяется сервером.</p>
+ <div class="grid">
+  <input id="username" placeholder="Логин" autocomplete="username">
+  <input id="password" type="password" placeholder="Пароль" autocomplete="current-password">
+ </div>
+ <p><button id="loginBtn">Войти</button></p><div id="loginMsg" class="muted" role="status" aria-live="polite"></div>
+</section>
+
+<section id="app" class="hidden">
+ <section class="card">
+  <div class="top">
+   <div><b id="deptName">Подразделение</b><div class="muted" id="userName"></div></div>
+   <div class="row">
+    <select id="filter" aria-label="Фильтр передач" style="width:auto">
+     <option value="">Все передачи</option><option value="pending">Ожидают приёма</option>
+     <option value="accepted">Приняты</option><option value="rejected">Отклонены</option><option value="completed">Завершены</option>
+    </select>
+    <button id="refresh" style="width:auto">Обновить</button>
+   </div>
+  </div>
+  <div id="list" aria-live="polite"></div>
+ </section>
+ <section id="detail" class="card hidden"></section>
+</section>
+</main>
+
+<script>
+'use strict';
+const API=(window.ELDIK_API_BASE||location.origin).replace(/\/$/,'');
+const DEPT_LABELS={'СОБ':'СОБ','ГУУР':'ГУУР','СВР':'СВР','Академия МВД КР':'Академия МВД КР'};
+const STATUS_LABELS={pending:'Ожидает приёма',accepted:'Принята',rejected:'Отклонена',completed:'Завершена'};
+let token=localStorage.getItem('eldik_dept_token')||'',current=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function statusTag(status){const s=String(status||'');return `<span class="tag ${esc(s)}">${esc(STATUS_LABELS[s]||s||'Статус не указан')}</span>`}
+async function api(path,opt={}){
+ const headers={'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opt.headers||{})};
+ const r=await fetch(API+path,{...opt,headers});
+ let d={};try{d=await r.json()}catch{}
+ if(!r.ok){if(r.status===401){token='';localStorage.removeItem('eldik_dept_token')}throw Error(d.detail||('Ошибка запроса '+r.status))}
+ return d;
+}
+function showLoginError(message,kind='error'){$('loginMsg').textContent=message;$('loginMsg').className=kind}
+async function login(){
+ const btn=$('loginBtn');btn.disabled=true;showLoginError('Проверяем данные…','muted');
+ try{
+  const d=await api('/api/v1/auth/login',{method:'POST',body:JSON.stringify({username:$('username').value.trim(),password:$('password').value})});
+  if(!d.user||d.user.role!=='department_user')throw Error('Эта страница предназначена только для учётных записей подразделений.');
+  token=d.access_token;localStorage.setItem('eldik_dept_token',token);await init();
+ }catch(e){showLoginError(e.message)}
+ finally{btn.disabled=false}
+}
+async function init(){
+ try{
+  const me=await api('/api/v1/department/me');
+  if(me.role!=='department_user'||!me.department)throw Error('Для учётной записи не закреплено подразделение. Обратитесь к администратору.');
+  $('login').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');
+  $('deptName').textContent=DEPT_LABELS[me.department]||me.department;
+  $('userName').textContent=[me.full_name,me.username].filter(Boolean).join(' · ');
+  await load();
+ }catch(e){
+  token='';localStorage.removeItem('eldik_dept_token');$('login').classList.remove('hidden');$('app').classList.add('hidden');
+  showLoginError(e.message);
+ }
+}
+async function load(){
+ const list=$('list');list.innerHTML='<p class="muted">Загружаем передачи…</p>';
+ try{
+  const query=$('filter').value?'?status='+encodeURIComponent($('filter').value):'';
+  const d=await api('/api/v1/department/transfers'+query);
+  list.replaceChildren();
+  const items=Array.isArray(d.items)?d.items:[];
+  if(!items.length){list.innerHTML='<div class="empty muted">Передач для вашего подразделения пока нет.</div>';return}
+  items.forEach(x=>{
+   const t=x.transfer||{},r=x.report||{},el=document.createElement('article');el.className='item';
+   const description=String(r.description||'');
+   el.innerHTML=`<div class="top"><b>${esc(r.public_code||'Без номера')}</b>${statusTag(t.status)}</div>
+    <div class="meta muted">${esc(r.category||'Категория не указана')} · ${esc(r.region||'Регион не указан')} · ${esc(r.district||'')}</div>
+    <p class="desc">${esc(description.slice(0,260))}${description.length>260?'…':''}</p>
+    <button type="button">Открыть передачу</button>`;
+   el.querySelector('button').addEventListener('click',()=>open(t.id));list.append(el);
+  });
+ }catch(e){list.innerHTML=`<p class="error">${esc(e.message)}</p>`}
+}
+async function open(id){
+ try{
+  const d=await api('/api/v1/department/transfers/'+encodeURIComponent(id));
+  current=id;const t=d.transfer||{},r=d.report||{},root=$('detail'),canReply=['accepted','completed'].includes(t.status);
+  root.classList.remove('hidden');
+  const attachments=Array.isArray(d.attachments)?d.attachments:[];
+  root.innerHTML=`<div class="top"><h2>${esc(r.public_code||'Передача')}</h2>${statusTag(t.status)}</div>
+   <p class="muted">Передано: ${esc(t.created_at||'не указано')} · Приоритет: ${esc(t.priority||'обычный')} · Срок: ${esc(t.due_at||'не указан')}</p>
+   <h3>Материалы обращения</h3><p>${esc(r.category||'')} · ${esc(r.region||'')} · ${esc(r.district||'')}</p>
+   <div class="desc">${esc(r.description||'Описание отсутствует')}</div>
+   <h3>Основание передачи</h3><div class="desc">${esc(t.reason||'Не указано')}</div>
+   <h3>Ответ заявителю</h3>
+   ${canReply?`<textarea id="reply" rows="4" maxlength="5000" placeholder="Укажите выполненные действия, запрос или ответ заявителю"></textarea>
+    <p class="row actions"><button id="sendReply" style="width:auto">Отправить ответ</button></p>`:
+    `<p class="muted">Чтобы отправить ответ заявителю, сначала подтвердите получение передачи.</p>`}
+   <p class="row actions">${t.status==='pending'?'<button id="accept" class="secondary" style="width:auto">Подтвердить получение</button><button id="reject" class="danger" style="width:auto">Отклонить</button>':''}
+    <button id="backToList" class="secondary" style="width:auto">К списку передач</button></p>
+   <div id="actionMsg" class="muted" role="status" aria-live="polite"></div>
+   <h3>Вложения</h3><div>${attachments.map(a=>`<div class="attach">${esc(a.name||'Файл')} · ${esc(a.size??'—')} байт</div>`).join('')||'<span class="muted">Нет вложений</span>'}</div>
+   <p class="muted">Вложения отображаются в соответствии с правами доступа вашего подразделения.</p>`;
+  if($('sendReply'))$('sendReply').onclick=sendReply;
+  if($('accept'))$('accept').onclick=accept;
+  if($('reject'))$('reject').onclick=reject;
+  $('backToList').onclick=()=>{root.classList.add('hidden');current=null;};
+  root.scrollIntoView({behavior:'smooth',block:'start'});
+ }catch(e){alert(e.message)}
+}
+async function sendReply(){
+ const field=$('reply'),message=field.value.trim(),btn=$('sendReply');
+ if(message.length<2)return $('actionMsg').textContent='Сообщение должно содержать не менее 2 символов.';
+ if(message.length>5000)return $('actionMsg').textContent='Максимальная длина сообщения — 5000 символов.';
+ btn.disabled=true;$('actionMsg').textContent='Отправляем ответ…';
+ try{
+  await api('/api/v1/department/transfers/'+encodeURIComponent(current)+'/response',{method:'POST',body:JSON.stringify({message})});
+  field.value='';$('actionMsg').textContent='Ответ отправлен заявителю и добавлен в историю обращения.';$('actionMsg').className='success';
+ }catch(e){$('actionMsg').textContent=e.message;$('actionMsg').className='error'}
+ finally{btn.disabled=false}
+}
+async function accept(){
+ const btn=$('accept');btn.disabled=true;
+ try{await api('/api/v1/department/transfers/'+encodeURIComponent(current)+'/accept',{method:'POST',body:'{}'});await open(current);await load()}
+ catch(e){$('actionMsg').textContent=e.message}
+ finally{if(btn)btn.disabled=false}
+}
+async function reject(){
+ const comment=prompt('Укажите причину отказа (не менее 5 символов):');
+ if(!comment)return;if(comment.trim().length<5)return alert('Причина должна содержать не менее 5 символов.');
+ const btn=$('reject');btn.disabled=true;
+ try{await api('/api/v1/department/transfers/'+encodeURIComponent(current)+'/reject',{method:'POST',body:JSON.stringify({comment:comment.trim()})});await open(current);await load()}
+ catch(e){$('actionMsg').textContent=e.message}
+ finally{if(btn)btn.disabled=false}
+}
+$('loginBtn').onclick=login;
+$('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
+$('username').addEventListener('keydown',e=>{if(e.key==='Enter')$('password').focus()});
+$('refresh').onclick=load;$('filter').onchange=load;
+$('logout').onclick=()=>{token='';localStorage.removeItem('eldik_dept_token');location.reload()};
+if(token)init();
+</script>
+</body>
+</html>

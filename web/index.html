@@ -166,6 +166,14 @@ input,select,textarea{width:100%;padding:13px 14px;border:1px solid #3c5873;bord
 
 
 
+
+/* Applicant two-way messaging */
+.chat-panel{margin-top:22px;padding:22px;border:1px solid #dce5ef;border-radius:16px;background:#fff;color:#10233b}
+.chat-panel h3{margin:0 0 8px;color:#10233b}.chat-panel .chat-hint{color:#68798d;font-size:12px;line-height:1.6}
+.chat-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.chat-panel label{color:#18334f}.chat-panel input,.chat-panel textarea{background:#f8fafc;color:#10233b;border-color:#cbd6e2}
+.chat-panel textarea{min-height:90px}.chat-messages{display:flex;flex-direction:column;gap:10px;margin:16px 0}.chat-message{padding:12px 14px;border-radius:12px;background:#f0f4f8;border:1px solid #e0e7ef;white-space:pre-wrap;overflow-wrap:anywhere;color:#172b42}.chat-message.applicant{border-left:4px solid #c69a37}.chat-message.staff{border-left:4px solid #39785f}.chat-message small{display:block;color:#6b7b8d;font-size:11px;margin-bottom:6px}.chat-status{font-size:12px;white-space:pre-wrap;margin-top:10px}.chat-status.error{color:#a32727}.chat-status.success{color:#176a43}.access-secret{display:block;margin-top:10px;padding:12px;border:1px dashed #f0d28b;border-radius:9px;background:#fff8e7;color:#5e4715;overflow-wrap:anywhere}
+@media(max-width:680px){.chat-panel{padding:16px}.chat-grid{grid-template-columns:1fr}.chat-panel .btn{width:100%}}
+
 footer{background:#041323;color:#aebdcb;padding:25px 22px;font-size:12px}.footer-inner{max-width:1200px;margin:auto;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}.footer-brand{color:white;font-weight:900;font-size:14px}.footer-note{max-width:650px;line-height:1.6}
 
 
@@ -821,6 +829,22 @@ textarea{min-height:160px}
       <p class="hint" id="trackingHint" data-i18n="trackingHint">Сохраните номер после отправки обращения. Не передавайте его посторонним: он даёт доступ к информации по обращению.</p>
     </form>
     <div class="tracking-result" id="trackingResult" role="status" aria-live="polite" hidden></div>
+    <section class="chat-panel" id="applicantChat">
+      <h3 data-i18n="chatTitle">Переписка по обращению</h3>
+      <p class="chat-hint" data-i18n="chatIntro">Введите регистрационный номер и секретный код доступа, полученный при создании обращения. Не сообщайте код посторонним.</p>
+      <div class="chat-grid">
+        <div><label for="chatCode" data-i18n="chatCodeLabel">Номер обращения</label><input id="chatCode" maxlength="40" autocomplete="off" placeholder="ABC123456"></div>
+        <div><label for="chatToken" data-i18n="chatTokenLabel">Секретный код доступа</label><input id="chatToken" type="password" autocomplete="off" placeholder="••••••••••"></div>
+      </div>
+      <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn gold" id="chatLoad" type="button" data-i18n="chatLoad">Открыть переписку</button>
+      </div>
+      <div id="chatMessages" class="chat-messages" aria-live="polite"></div>
+      <label for="chatText" data-i18n="chatMessageLabel">Ваше сообщение</label>
+      <textarea id="chatText" maxlength="5000" placeholder="Напишите сообщение…"></textarea>
+      <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn gold" id="chatSend" type="button" data-i18n="chatSend">Отправить сообщение</button></div>
+      <div id="chatStatus" class="chat-status" role="status" aria-live="polite"></div>
+    </section>
   </div>
 </section>
 
@@ -907,6 +931,7 @@ trackingStatus:"Статусу",trackingCreated:"Түзүлгөн күнү",trac
 trackingDepartment:"Кабыл алган бөлүм",trackingHistory:"Каралуу жүрүшү",trackingFinal:"Акыркы жооп",
 trackingNoUpdates:"Азырынча билдирүү берүүчүгө көрсөтүлгөн жаңыртуулар жок.",
 trackingNoFinal:"Акыркы жооп азырынча жарыялана элек.",trackingDateUnknown:"Көрсөтүлгөн эмес",
+chatTitle:"Кайрылуу боюнча кат алышуу",chatIntro:"Кайрылууну каттоодо берилген номерди жана жашыруун кирүү кодун киргизиңиз. Кодду башка адамдарга бербеңиз.",chatCodeLabel:"Кайрылуу номери",chatTokenLabel:"Жашыруун кирүү коду",chatLoad:"Кат алышууну ачуу",chatMessageLabel:"Сиздин билдирүүңүз",chatSend:"Билдирүү жөнөтүү",chatLoading:"Кат алышуу жүктөлүүдө…",chatEmpty:"Азырынча билдирүүлөр жок.",chatApplicant:"Сиз",chatStaff:"Кызматкер",chatLoadError:"Кат алышууну жүктөө мүмкүн болгон жок.",chatSendError:"Билдирүүнү жөнөтүү мүмкүн болгон жок.",chatSent:"Билдирүү жөнөтүлдү.",chatNeedFields:"Кайрылуу номерин жана жашыруун кодду киргизиңиз.",chatNeedMessage:"Билдирүүнү жазыңыз (кеминде 2 белги).",chatNoAccess:"Кирүү коду туура эмес же кайрылуу табылган жок.",chatAccessLabel:"Кат алышуу үчүн жашыруун код:",
 navHome:"Башкы бет",navReport:"Билдирүү жөнөтүү",navHow:"Кантип иштейт?",navAbout:"Система жөнүндө",navCta:"Билдирүү берүү",kicker:"Коомдук көзөмөл • Ачыктык • Жоопкерчилик",lead:"Мүмкүн болгон мыйзам бузуулар жөнүндө билдирүү платформасы",copy:"Коррупция, кызмат абалынан кыянат пайдалануу жана коомго зыян келтирген башка фактылар жөнүндө маалымат жөнөтүңүз.",send:"Билдирүү жөнөтүү",how:"Кантип иштейт?",trust1:"Маалыматты этият берүү",trust2:"Коопсуздукка көңүл буруу",trust3:"Каттоо номерин сактоо",artLabel:"Кыргызстан • Коомдук демилге",visualEyebrow:"КООМДУК КӨЗӨМӨЛ ПЛАТФОРМАСЫ",visualBottomLabel:"БАШКЫ БААЛУУЛУКТАР",visualBottomText:"Ачыктык · Ишеним · Жоопкерчилик",
 
 
@@ -952,6 +977,7 @@ trackingStatus:"Статус",trackingCreated:"Дата регистрации",
 trackingDepartment:"Принявшее подразделение",trackingHistory:"Ход рассмотрения",trackingFinal:"Итоговый ответ",
 trackingNoUpdates:"Пока нет обновлений, опубликованных для заявителя.",
 trackingNoFinal:"Итоговый ответ пока не опубликован.",trackingDateUnknown:"Не указано",
+chatTitle:"Переписка по обращению",chatIntro:"Введите номер обращения и секретный код доступа, полученный при регистрации. Не передавайте код посторонним.",chatCodeLabel:"Номер обращения",chatTokenLabel:"Секретный код доступа",chatLoad:"Открыть переписку",chatMessageLabel:"Ваше сообщение",chatSend:"Отправить сообщение",chatLoading:"Загрузка переписки…",chatEmpty:"Сообщений пока нет.",chatApplicant:"Вы",chatStaff:"Сотрудник",chatLoadError:"Не удалось загрузить переписку.",chatSendError:"Не удалось отправить сообщение.",chatSent:"Сообщение отправлено.",chatNeedFields:"Введите номер обращения и секретный код.",chatNeedMessage:"Введите сообщение (не менее 2 символов).",chatNoAccess:"Неверный код доступа или обращение не найдено.",chatAccessLabel:"Секретный код для переписки:",
 navHome:"Главная",navReport:"Отправить сообщение",navHow:"Как это работает?",navAbout:"О системе",navCta:"Сообщить",kicker:"Общественный контроль • Прозрачность • Ответственность",lead:"Платформа для сообщений о возможных нарушениях",copy:"Сообщайте о возможных фактах коррупции, злоупотребления полномочиями и других нарушениях, затрагивающих общественные интересы.",send:"Отправить сообщение",how:"Как это работает?",trust1:"Описывайте известные факты",trust2:"Внимание к безопасности",trust3:"Сохраните номер обращения",artLabel:"Кыргызстан • Общественная инициатива",visualEyebrow:"ПЛАТФОРМА ОБЩЕСТВЕННОГО КОНТРОЛЯ",visualBottomLabel:"КЛЮЧЕВЫЕ ПРИНЦИПЫ",visualBottomText:"Открытость · Доверие · Ответственность",
 
 
@@ -1126,6 +1152,11 @@ $("reportForm").addEventListener("submit",async e=>{
   if(files.length)successText+=" · "+(lang==="ru"?"Файлов загружено: ":"Жүктөлгөн файлдар: ")+(files.length-failed.length)+"/"+files.length;
   if(failed.length){successText+="\n"+T[lang].uploadFailed+" "+failed.join("; ");box.classList.add("error");}
   box.textContent=successText;
+  const secretNote=document.createElement("div");secretNote.className="access-secret";
+  const secretLabel=document.createElement("strong");secretLabel.textContent=T[lang].chatAccessLabel+" ";
+  const secretValue=document.createElement("span");secretValue.textContent=d.upload_token;secretNote.append(secretLabel,secretValue);
+  const secretWarning=document.createElement("div");secretWarning.textContent=lang==="ru"?"Сохраните этот код. Он используется для доступа к переписке и загрузки вложений; повторно показать его будет невозможно.":"Бул кодду сактап коюңуз. Ал кат алышууга кирүү жана тиркемелерди жүктөө үчүн колдонулат; кийин кайра көрсөтүлбөйт.";secretNote.appendChild(secretWarning);box.appendChild(secretNote);
+  $("chatCode").value=d.public_code;$("chatToken").value=d.upload_token;
   const copyButton=document.createElement("button");copyButton.type="button";copyButton.className="copy-code";copyButton.textContent=lang==="ru"?"📋 Скопировать номер обращения":"📋 Кайрылуу номерин көчүрүү";
   copyButton.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(d.public_code);copyButton.textContent=lang==="ru"?"✓ Номер скопирован":"✓ Номер көчүрүлдү";}catch(_){copyButton.textContent=d.public_code;}});
   box.appendChild(copyButton);try{sessionStorage.removeItem(DRAFT_KEY)}catch(_){}
@@ -1207,6 +1238,24 @@ function renderTracking(data,code){
     box.appendChild(trackingNode("p",T[lang].trackingNoFinal));
   }
 }
+// Applicant chat: messages are private to the report access token.
+function chatStatus(message,kind=""){const el=$("chatStatus");el.textContent=message;el.className="chat-status"+(kind?" "+kind:"");}
+function chatDate(value){if(!value)return "";const d=new Date(value);return Number.isNaN(d.getTime())?String(value):new Intl.DateTimeFormat(lang==="ru"?"ru-RU":"ky-KG",{dateStyle:"medium",timeStyle:"short"}).format(d);}
+function renderChatMessages(items){const box=$("chatMessages");box.replaceChildren();if(!Array.isArray(items)||!items.length){box.appendChild(trackingNode("p",T[lang].chatEmpty,"chat-hint"));return;}
+ items.forEach(item=>{const sender=String(item.sender||item.author_type||item.from||"").toLowerCase();const own=["applicant","user","заявитель"].includes(sender);const node=document.createElement("article");node.className="chat-message "+(own?"applicant":"staff");const meta=document.createElement("small");meta.textContent=(own?T[lang].chatApplicant:T[lang].chatStaff)+" · "+chatDate(item.created_at||item.timestamp);const body=document.createElement("div");body.textContent=String(item.message||item.body||item.text||"");node.append(meta,body);box.appendChild(node);});
+ box.scrollTop=box.scrollHeight;
+}
+async function loadApplicantChat(){const code=$("chatCode").value.trim(),secret=$("chatToken").value.trim();if(!code||!secret){chatStatus(T[lang].chatNeedFields,"error");return;}
+ const btn=$("chatLoad");btn.disabled=true;chatStatus(T[lang].chatLoading);$("chatMessages").replaceChildren();
+ try{const base=(window.ELDIK_API_BASE||"").replace(/\/+$/,"");const response=await fetch(base+"/api/v1/reports/"+encodeURIComponent(code)+"/messages",{headers:{"Accept":"application/json","X-Applicant-Token":secret}});let data={};try{data=await response.json()}catch(_){}if(!response.ok)throw new Error(response.status===401||response.status===403||response.status===404?T[lang].chatNoAccess:(data.detail||T[lang].chatLoadError));renderChatMessages(Array.isArray(data)?data:(data.items||data.messages||[]));chatStatus("");
+ }catch(error){chatStatus(error.message||T[lang].chatLoadError,"error");}finally{btn.disabled=false;}}
+async function sendApplicantChat(){const code=$("chatCode").value.trim(),secret=$("chatToken").value.trim(),message=$("chatText").value.trim();if(!code||!secret){chatStatus(T[lang].chatNeedFields,"error");return;}if(message.length<2){chatStatus(T[lang].chatNeedMessage,"error");return;}if(message.length>5000){chatStatus(lang==="ru"?"Максимальная длина сообщения — 5000 символов.":"Билдирүү 5000 белгиден ашпашы керек.","error");return;}
+ const btn=$("chatSend");btn.disabled=true;chatStatus(T[lang].chatLoading);
+ try{const base=(window.ELDIK_API_BASE||"").replace(/\/+$/,"");const response=await fetch(base+"/api/v1/reports/"+encodeURIComponent(code)+"/messages",{method:"POST",headers:{"Content-Type":"application/json","X-Applicant-Token":secret},body:JSON.stringify({message})});let data={};try{data=await response.json()}catch(_){}if(!response.ok)throw new Error(response.status===401||response.status===403||response.status===404?T[lang].chatNoAccess:(data.detail||T[lang].chatSendError));$("chatText").value="";chatStatus(T[lang].chatSent,"success");await loadApplicantChat();
+ }catch(error){chatStatus(error.message||T[lang].chatSendError,"error");}finally{btn.disabled=false;}}
+$("chatLoad").addEventListener("click",loadApplicantChat);$("chatSend").addEventListener("click",sendApplicantChat);
+$("chatText").addEventListener("keydown",event=>{if(event.key==="Enter"&&(event.ctrlKey||event.metaKey)){event.preventDefault();sendApplicantChat();}});
+
 $("trackingForm").addEventListener("submit",async event=>{
   event.preventDefault();
   const code=$("trackingCode").value.trim();
