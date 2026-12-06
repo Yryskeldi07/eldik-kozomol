@@ -95,8 +95,8 @@ TEXT: dict[str, dict[str, str]] = {
         "cancel": "✖️ Отменить",
         "choose_category": "🗂 <b>Шаг 1 из 4. Выберите тему обращения</b>\n\nВыберите наиболее подходящую категорию. Если сомневаетесь, нажмите «Другое» — оператор сможет уточнить тему при проверке. Категория сама по себе не определяет виновность.",
         "region": "📍 <b>Шаг 2 из 4. Регион</b>\nВыберите область или город республиканского значения Кыргызстана:",
-        "district": "📍 <b>Шаг 3 из 4. Район</b>\nУкажите район или нажмите «Пропустить».",
-        "skip": "Пропустить",
+        "district": "📍 <b>Шаг 3 из 4. Район</b>\nВыберите район выбранной области или города:",
+        "district_choose": "Выберите район:",
         "description": "📝 <b>Шаг 4 из 4. Описание</b>\n\nОпишите, что произошло. Минимум 30 символов. Укажите известные факты, даты и обстоятельства. Не добавляйте предположения как доказанные факты.",
         "preview": "📋 <b>Проверьте обращение перед отправкой</b>\n\n<b>Категория:</b> {category}\n<b>Регион:</b> {region}\n<b>Район:</b> {district}\n\n<b>Описание:</b>\n{description}\n\nПосле подтверждения обращение будет передано на сервер.",
         "confirm_send": "✅ Отправить обращение",
@@ -186,8 +186,8 @@ TEXT: dict[str, dict[str, str]] = {
         "cancel": "✖️ Жокко чыгаруу",
         "choose_category": "🗂 <b>1/4-кадам. Кайрылуунун темасын тандаңыз</b>\n\nЭң ылайыктуу категорияны тандаңыз. Эгер күмөн санасаңыз, «Башка» баскычын тандаңыз — оператор теманы тактай алат. Категория күнөөнү аныктабайт.",
         "region": "📍 <b>2/4-кадам. Аймак</b>\nКыргызстандын облусун же республикалык маанидеги шаарын тандаңыз:",
-        "district": "📍 <b>3/4-кадам. Район</b>\nРайонду көрсөтүңүз же «Өткөрүп жиберүү» баскычын басыңыз.",
-        "skip": "Өткөрүп жиберүү",
+        "district": "📍 <b>3/4-кадам. Район</b>\nТандалган облустун же шаардын районун тандаңыз:",
+        "district_choose": "Районду тандаңыз:",
         "description": "📝 <b>4/4-кадам. Окуянын сүрөттөлүшү</b>\n\nОкуяны толук сүрөттөп бериңиз. Кеминде 30 белги. Белгилүү фактыларды, даталарды жана жагдайларды көрсөтүңүз.",
         "preview": "📋 <b>Жөнөтүүдөн мурун кайрылууну текшериңиз</b>\n\n<b>Категория:</b> {category}\n<b>Облус:</b> {region}\n<b>Район:</b> {district}\n\n<b>Сүрөттөмө:</b>\n{description}\n\nЫрастагандан кийин кайрылуу серверге жөнөтүлөт.",
         "confirm_send": "✅ Кайрылууну жөнөтүү",
@@ -412,8 +412,9 @@ async def category_page(callback: CallbackQuery, state: FSMContext):
     await callback.message.edit_reply_markup(reply_markup=category_keyboard(lang, page))
 
 
-# Административные регионы Кыргызской Республики.
-# Включены 7 областей и 2 города республиканского значения.
+# Административные области и районы Кыргызской Республики.
+# Для города Ош используется вариант «Весь город Ош»: город не делится
+# на районы по той же административной схеме, что Бишкек.
 REGIONS = {
     "batken": {"ru": "Баткенская область", "ky": "Баткен облусу"},
     "jalal_abad": {"ru": "Джалал-Абадская область", "ky": "Жалал-Абад облусу"},
@@ -426,28 +427,107 @@ REGIONS = {
     "osh_city": {"ru": "г. Ош", "ky": "Ош шаары"},
 }
 
+DISTRICTS = {
+    "batken": [
+        ("batken_d", "Баткенский район", "Баткен району"),
+        ("kadamjay", "Кадамжайский район", "Кадамжай району"),
+        ("leilek", "Лейлекский район", "Лейлек району"),
+    ],
+    "jalal_abad": [
+        ("aks y".replace(" ", ""), "Аксыйский район", "Аксы району"),
+        ("ala_buka", "Ала-Букинский район", "Ала-Бука району"),
+        ("bazar_korgon", "Базар-Коргонский район", "Базар-Коргон району"),
+        ("nooken", "Ноокенский район", "Ноокен району"),
+        ("suzak", "Сузакский район", "Сузак району"),
+        ("toguz_toro", "Тогуз-Тороуский район", "Тогуз-Торо району"),
+        ("toktogul", "Токтогульский район", "Токтогул району"),
+        ("chatkal", "Чаткальский район", "Чаткал району"),
+    ],
+    "issyk_kul": [
+        ("ak_suu", "Ак-Суйский район", "Ак-Суу району"),
+        ("jeti_oguz", "Джети-Огузский район", "Жети-Өгүз району"),
+        ("issyk_kul_d", "Иссык-Кульский район", "Ысык-Көл району"),
+        ("ton", "Тонский район", "Тоң району"),
+        ("tyup", "Тюпский район", "Түп району"),
+    ],
+    "naryn": [
+        ("ak_talaa", "Ак-Талинский район", "Ак-Талаа району"),
+        ("at_bashy", "Ат-Башинский район", "Ат-Башы району"),
+        ("jumgal", "Жумгальский район", "Жумгал району"),
+        ("kochkor", "Кочкорский район", "Кочкор району"),
+        ("naryn_d", "Нарынский район", "Нарын району"),
+    ],
+    "osh_region": [
+        ("alay", "Алайский район", "Алай району"),
+        ("aravan", "Араванский район", "Араван району"),
+        ("kara_kulja", "Кара-Кульджинский район", "Кара-Кулжа району"),
+        ("kara_suu", "Кара-Сууйский район", "Кара-Суу району"),
+        ("nookat", "Ноокатский район", "Ноокат району"),
+        ("uzgen", "Узгенский район", "Өзгөн району"),
+        ("chon_alay", "Чон-Алайский район", "Чоң-Алай району"),
+    ],
+    "talas": [
+        ("bakay_ata", "Бакай-Атинский район", "Бакай-Ата району"),
+        ("aitmatov", "Айтматовский район", "Айтматов району"),
+        ("manas", "Манасский район", "Манас району"),
+        ("talas_d", "Таласский район", "Талас району"),
+    ],
+    "chuy": [
+        ("alamudun", "Аламудунский район", "Аламүдүн району"),
+        ("y syk_ata".replace(" ", ""), "Ысык-Атинский район", "Ысык-Ата району"),
+        ("jayyl", "Жайылский район", "Жайыл району"),
+        ("kemin", "Кеминский район", "Кемин району"),
+        ("moskva", "Московский район", "Москва району"),
+        ("panfilov", "Панфиловский район", "Панфилов району"),
+        ("sokuluk", "Сокулукский район", "Сокулук району"),
+        ("chuy_d", "Чуйский район", "Чүй району"),
+    ],
+    "bishkek": [
+        ("lenin", "Ленинский район", "Ленин району"),
+        ("oktyabr", "Октябрьский район", "Октябрь району"),
+        ("pervomay", "Первомайский район", "Биринчи май району"),
+        ("sverdlov", "Свердловский район", "Свердлов району"),
+    ],
+    "osh_city": [
+        ("sulayman_too", "МТУ «Сулайман-Тоо»", "«Сулайман-Тоо» МТУ"),
+        ("kurmanjan_datka", "МТУ «Курманжан-Датка»", "«Курманжан-Датка» МТУ"),
+        ("alymbek_datka", "МТУ «Алымбек-Датка»", "«Алымбек-Датка» МТУ"),
+        ("manas_ata", "МТУ «Манас-Ата»", "«Манас-Ата» МТУ"),
+        ("jibek_jolu", "МТУ «Жибек-Жолу»", "«Жибек-Жолу» МТУ"),
+        ("kerme_too", "МТУ «Керме-Тоо»", "«Керме-Тоо» МТУ"),
+        ("japalak", "СТУ «Жапалак»", "«Жапалак» СТУ"),
+        ("toloikon", "СТУ «Толойкон»", "«Толойкон» СТУ"),
+        ("kyzyl_ky shtak".replace(" ", ""), "СТУ «Кызыл-Кыштак»", "«Кызыл-Кыштак» СТУ"),
+    ],
+}
+
 
 def region_keyboard(lang: str) -> InlineKeyboardMarkup:
-    rows = []
-    # По две кнопки в строке, чтобы список был компактным на телефоне.
-    buttons = [
-        InlineKeyboardButton(text=names[lang], callback_data=f"region:{key}")
-        for key, names in REGIONS.items()
-    ]
-    for i in range(0, len(buttons), 2):
-        rows.append(buttons[i:i + 2])
-    rows.append([InlineKeyboardButton(text=TEXT[lang]["skip"], callback_data="skip:region")])
+    buttons = [InlineKeyboardButton(text=names[lang], callback_data=f"region:{key}")
+               for key, names in REGIONS.items()]
+    rows = [buttons[i:i + 2] for i in range(0, len(buttons), 2)]
     rows.append([InlineKeyboardButton(text=TEXT[lang]["back"], callback_data="form:back:category")])
     rows.append([InlineKeyboardButton(text=TEXT[lang]["cancel"], callback_data="form:cancel")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def skip_keyboard(lang: str, stage: str) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text=TEXT[lang]["skip"], callback_data=f"skip:{stage}")],
-        [InlineKeyboardButton(text=TEXT[lang]["back"], callback_data="form:back:region")],
-        [InlineKeyboardButton(text=TEXT[lang]["cancel"], callback_data="form:cancel")],
-    ])
+def district_keyboard(lang: str, region_key: str) -> InlineKeyboardMarkup:
+    rows = []
+    items = DISTRICTS.get(region_key, [])
+    buttons = [InlineKeyboardButton(
+        text=item[1] if lang == "ru" else item[2],
+        callback_data=f"district:{item[0]}") for item in items]
+    rows.extend([[button] for button in buttons])
+    rows.append([InlineKeyboardButton(text=TEXT[lang]["back"], callback_data="form:back:region")])
+    rows.append([InlineKeyboardButton(text=TEXT[lang]["cancel"], callback_data="form:cancel")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def get_district(region_key: str, district_key: str, lang: str):
+    for key, ru_name, ky_name in DISTRICTS.get(region_key, []):
+        if key == district_key:
+            return ru_name if lang == "ru" else ky_name
+    return None
 
 
 def attachment_keyboard(lang: str, has_files: bool = False) -> InlineKeyboardMarkup:
@@ -625,46 +705,30 @@ async def region_selected(callback: CallbackQuery, state: FSMContext):
         return
     await callback.answer()
     selected_region = REGIONS[region_key][lang]
-    await state.update_data(region=selected_region)
+    await state.update_data(region=selected_region, region_key=region_key, district=None)
     await state.set_state(Form.district)
     await callback.message.edit_text(
         f"{html.escape(selected_region)}\n\n{TEXT[lang]['district']}",
-        reply_markup=skip_keyboard(lang, "district"),
+        reply_markup=district_keyboard(lang, region_key),
     )
 
 
-async def skip_location(callback: CallbackQuery, state: FSMContext):
-    stage = callback.data.split(":", 1)[1]
+async def district_selected(callback: CallbackQuery, state: FSMContext):
+    district_key = callback.data.split(":", 1)[1]
     data = await state.get_data()
     lang = get_lang(data)
-    current = await state.get_state()
-    if stage == "region" and current == Form.region.state:
-        await callback.answer()
-        await state.update_data(region=None)
-        await state.set_state(Form.district)
-        await callback.message.edit_text(TEXT[lang]["district"], reply_markup=skip_keyboard(lang, "district"))
-    elif stage == "district" and current == Form.district.state:
-        await callback.answer()
-        await state.update_data(district=None)
-        await state.set_state(Form.description)
-        await callback.message.edit_text(TEXT[lang]["description"], reply_markup=back_menu_keyboard(lang, "district"))
-    else:
+    region_key = data.get("region_key")
+    selected_district = get_district(region_key, district_key, lang) if region_key else None
+    if await state.get_state() != Form.district.state or not selected_district:
         await callback.answer(TEXT[lang]["choose_button"], show_alert=True)
-
-
-
-async def district(message: Message, state: FSMContext):
-    data = await state.get_data()
-    lang = get_lang(data)
-    value = (message.text or "").strip()
-    if not value:
-        await message.answer(TEXT[lang]["district"], reply_markup=skip_keyboard(lang, "district"))
         return
-    if value.lower() in {"пропустить", "өткөрүп жиберүү"}:
-        value = ""
-    await state.update_data(district=value[:100] or None)
+    await callback.answer()
+    await state.update_data(district=selected_district)
     await state.set_state(Form.description)
-    await message.answer(TEXT[lang]["description"], reply_markup=back_menu_keyboard(lang, "district"))
+    await callback.message.edit_text(
+        f"{html.escape(data.get('region', ''))} — {html.escape(selected_district)}\n\n{TEXT[lang]['description']}",
+        reply_markup=back_menu_keyboard(lang, "district"),
+    )
 
 
 async def description(message: Message, state: FSMContext):
@@ -1314,7 +1378,7 @@ async def back_step(callback: CallbackQuery, state: FSMContext):
         await callback.message.edit_text(TEXT[lang]["region"], reply_markup=region_keyboard(lang))
     elif target == "district":
         await state.set_state(Form.district)
-        await callback.message.edit_text(TEXT[lang]["district"], reply_markup=skip_keyboard(lang, "district"))
+        await callback.message.edit_text(TEXT[lang]["district"], reply_markup=district_keyboard(lang, data.get("region_key", "")))
     elif target == "description":
         await state.set_state(Form.description)
         await callback.message.edit_text(TEXT[lang]["description"], reply_markup=back_menu_keyboard(lang, "district"))
@@ -1360,7 +1424,7 @@ async def main():
     dp.callback_query.register(category_page, F.data.startswith("catpage:"))
     dp.callback_query.register(category_selected, F.data.startswith("category:"))
     dp.callback_query.register(region_selected, F.data.startswith("region:"))
-    dp.callback_query.register(skip_location, F.data.startswith("skip:"))
+    dp.callback_query.register(district_selected, F.data.startswith("district:"))
     dp.callback_query.register(finish_attachments, F.data == "attachments:done")
     dp.callback_query.register(retry_failed_uploads, F.data == "attachments:retry")
     dp.callback_query.register(refresh_status, F.data.startswith("status:refresh:"))
@@ -1380,7 +1444,6 @@ async def main():
     dp.message.register(assistant_answer, Form.assist_how)
     dp.message.register(assistant_finish, Form.assist_witness)
     dp.message.register(assistant_accept_draft, Form.assist_review)
-    dp.message.register(district, Form.district)
     dp.message.register(description, Form.description)
     dp.message.register(upload_attachment, Form.attachments)
     dp.message.register(attachments_fallback, Form.attachments)
