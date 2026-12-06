@@ -1239,6 +1239,7 @@ tr:hover td{background:#12304b!important}
 
 
 <option value="viewer">Наблюдатель</option>
+<option value="department_user">Сотрудник подразделения</option>
 
 
 
@@ -1250,6 +1251,21 @@ tr:hover td{background:#12304b!important}
 
 
 
+<div id="newDepartmentWrap" class="hidden">
+<label for="newDepartment">Подразделение</label>
+<select id="newDepartment">
+<option value="">Выберите подразделение</option>
+<option value="ГУУР">ГУУР</option>
+<option value="СОБ">СОБ</option>
+<option value="СВР">СВР</option>
+<option value="Академия МВД КР">Академия МВД КР</option>
+<option value="Другое подразделение">Другое подразделение</option>
+</select>
+<div id="newDepartmentCustomWrap" class="hidden" style="margin-top:8px">
+<label for="newDepartmentCustom">Название подразделения</label>
+<input id="newDepartmentCustom" maxlength="160" placeholder="Введите точное название подразделения">
+</div>
+</div>
 <div><label>Пароль (минимум 14 символов)</label><input id="newPassword" autocomplete="new-password"></div>
 
 
@@ -3409,7 +3425,7 @@ let term=($('userSearch')?.value||'').trim().toLowerCase();
 
 
 
-if(term)list=list.filter(u=>[u.username,u.email,u.full_name,u.role,u.role_label].join(' ').toLowerCase().includes(term));
+if(term)list=list.filter(u=>[u.username,u.email,u.full_name,u.role,u.role_label,u.department_code||''].join(' ').toLowerCase().includes(term));
 
 
 
@@ -3461,7 +3477,7 @@ meta.className='muted';
 
 
 
-meta.textContent='Логин: '+u.username+' · Email: '+u.email+' · Последний вход: '+dt(u.last_login_at);
+meta.textContent='Логин: '+u.username+' · Email: '+u.email+' · Подразделение: '+(u.department_code||'—')+' · Последний вход: '+dt(u.last_login_at);
 
 
 
@@ -3729,8 +3745,37 @@ $('usersList').append(d)
 
 
 
+function getNewDepartmentCode(){
+ const selected=$('newDepartment').value;
+ return selected==='Другое подразделение' ? $('newDepartmentCustom').value.trim() : selected;
+}
+function syncNewDepartmentFields(){
+ const enabled=$('newRole').value==='department_user';
+ $('newDepartmentWrap').classList.toggle('hidden',!enabled);
+ if(!enabled){
+  $('newDepartment').value='';
+  $('newDepartmentCustom').value='';
+  $('newDepartmentCustomWrap').classList.add('hidden');
+ }
+}
+$('newRole').addEventListener('change',syncNewDepartmentFields);
+$('newDepartment').addEventListener('change',()=>{
+ const custom=$('newDepartment').value==='Другое подразделение';
+ $('newDepartmentCustomWrap').classList.toggle('hidden',!custom);
+ if(!custom)$('newDepartmentCustom').value='';
+});
+syncNewDepartmentFields();
+
 async function createUser(){
 
+
+if($('newRole').value==='department_user'){
+ const department=getNewDepartmentCode();
+ if(!department || department.length>160){
+  $('userMsg').textContent='Выберите подразделение и укажите название, если выбрано «Другое подразделение».';
+  return;
+ }
+}
 
 
 let password=$('newPassword').value||makePassword();
@@ -3757,7 +3802,7 @@ try{
 
 
 
-let created=await api('/api/v1/admin/users',{method:'POST',body:JSON.stringify({username:$('newUsername').value,email:$('newEmail').value,full_name:$('newFullName').value,role:$('newRole').value,password})});
+let created=await api('/api/v1/admin/users',{method:'POST',body:JSON.stringify({username:$('newUsername').value,email:$('newEmail').value,full_name:$('newFullName').value,role:$('newRole').value,password,department_code:$('newRole').value==='department_user'?getNewDepartmentCode():null})});
 
 
 
