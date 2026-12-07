@@ -801,7 +801,10 @@ async def submit_report(callback: CallbackQuery, state: FSMContext, bot: Bot):
             response = await client.post(
                 f"{API}/api/v1/reports",
                 json=payload,
-                headers={"X-Bot-Secret": BOT_API_SECRET},
+                headers={
+                    "X-Bot-Secret": BOT_API_SECRET,
+                    "X-Telegram-User-Id": str(callback.from_user.id),
+                },
             )
             response.raise_for_status()
             result = response.json()
@@ -1120,7 +1123,7 @@ async def conversation_code(message: Message, state: FSMContext):
     headers = {"X-Bot-Secret": BOT_API_SECRET, "X-Telegram-User-ID": telegram_user_id}
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=8.0)) as client:
-            response = await client.get(f"{API}/api/v1/reports/{code}/messages", headers=headers)
+            response = await client.get(f"{API}/api/v1/telegram/reports/{code}/messages", headers=headers)
         if response.status_code in (401, 403):
             await message.answer(
                 "Доступ к этому обращению с данного Telegram-аккаунта не разрешён. Проверьте номер и аккаунт, с которого подавали обращение."
@@ -1195,7 +1198,7 @@ async def send_conversation_message(message: Message, state: FSMContext):
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=8.0)) as client:
             response = await client.post(
-                f"{API}/api/v1/reports/{code}/messages",
+                f"{API}/api/v1/telegram/reports/{code}/messages",
                 headers={"X-Bot-Secret": BOT_API_SECRET, "X-Telegram-User-ID": telegram_user_id},
                 json={"message": body},
             )
