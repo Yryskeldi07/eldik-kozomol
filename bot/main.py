@@ -1091,6 +1091,158 @@ async def attachments_fallback(message: Message, state: FSMContext):
     await message.answer(prompt, reply_markup=attachment_keyboard(lang, bool(data.get("staged_files"))))
 
 
+
+# ============================================================
+# APPLICANT CONVERSATION
+# ============================================================
+
+async def begin_conversation(callback: CallbackQuery, state: FSMContext):
+    """Начинает защищённую переписку заявителя по существующему обращению."""
+    data = await state.get_data()
+    lang = get_lang(data)
+    await state.set_state(Form.message_code)
+    prompt = (
+        "Введите номер обращения (например, EK-ABC1234567)."
+        if lang == "ru" else
+        "Кайрылуунун номерин киргизиңиз (мисалы, EK-ABC1234567)."
+    )
+    await callback.message.answer(prompt, reply_markup=back_menu_keyboard(lang))
+
+
+async def conversation_code(message: Message, state: FSMContext):
+    data = await state.get_data()
+    lang = get_lang(data)
+    code = (message.text or "").strip().upper()
+    if not re.fullmatch(r"EK-[A-Z0-9]{6,20}", code):
+        await message.answer(TEXT[lang]["bad_code"])
+        return
+    await state.update_data(conversation_code=code)
+    await state.set_state(Form.message_token)
+    prompt = (
+        "Теперь введите секретный код переписки, который бот выдал после регистрации обращения."
+        if lang == "ru" else
+        "Эми кайрылуу катталганда берилген кат алышуунун жашыруун кодун киргизиңиз."
+    )
+    await message.answer(prompt)
+
+
+async def conversation_token(message: Message, state: FSMContext):
+    data = await state.get_data()
+    lang = get_lang(data)
+    token = (message.text or "").strip()
+    if not token or len(token) > 512 or any(ch.isspace() for ch in token):
+        await message.answer(
+            "Код выглядит некорректно. Введите секретный код целиком."
+            if lang == "ru" else
+            "Код туура эмес көрүнөт. Жашыруун кодду толук киргизиңиз."
+        )
+        return
+
+    code = data.get("conversation_code")
+    headers = {"X-Applicant-Token": token}
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=8.0)) as client:
+            response = await client.get(
+                f"{API}/api/v1/reports/{code}/messages",
+                headers=headers,
+            )
+        if response.status_code in (401, 403):
+            await message.answer(
+                "Секретный код не подошёл. Проверьте его и отправьте ещё раз."
+                if lang == "ru" else
+                "Жашыруун код туура эмес. Текшерип, кайра жөнөтүңүз."
+            )
+            return
+        if response.status_code == 404:
+            await message.answer(TEXT[lang]["not_found"], reply_markup=main_menu_keyboard(lang))
+            await state.set_state(None)
+            return
+        response.raise_for_status()
+        payload = response.json()
+        messages = payload if isinstance(payload, list) else payload.get("messages", []) if isinstance(payload, dict) else []
+        if not isinstance(messages, list):
+            messages = []
+    except (httpx.RequestError, httpx.HTTPStatusError, ValueError, TypeError):
+        await message.answer(TEXT[lang]["service_error"], reply_markup=main_menu_keyboard(lang))
+        await state.set_state(None)
+        return
+
+    await state.update_data(conversation_token=token)
+    await state.set_state(Form.message_text)
+    title = "💬 <b>Переписка по обращению</b>" if lang == "ru" else "💬 <b>Кайрылуу боюнча кат алышуу</b>"
+    output = [title, f"<b>{html.escape(str(code))}</b>"]
+    if not messages:
+        output.append("Сообщений пока нет." if lang == "ru" else "Азырынча билдирүүлөр жок.")
+    else:
+        for item in messages[-12:]:
+            if not isinstance(item, dict):
+                continue
+            body = item.get("message") or item.get("text") or ""
+            sender = item.get("sender") or item.get("author") or item.get("sender_type") or "Участник"
+            created = display_datetime(item.get("created_at") or item.get("date"))
+            line = f"<b>{html.escape(str(sender)[:60])}</b>"
+            if created:
+                line += f" · {html.escape(created)}"
+            line += "\n" + html.escape(str(body)[:900])
+            output.append(line)
+    output.append(
+        "Отправьте следующим сообщением текст для сотрудника. Для выхода — /menu."
+        if lang == "ru" else
+        "Кызматкерге жөнөтүү үчүн текстти кийинки билдирүүдө жазыңыз. Чыгуу үчүн /menu."
+    )
+    rendered = "\n\n".join(output)
+    await message.answer(rendered[:3900], reply_markup=back_menu_keyboard(lang))
+
+
+async def send_conversation_message(message: Message, state: FSMContext):
+    data = await state.get_data()
+    lang = get_lang(data)
+    body = (message.text or "").strip()
+    if not body:
+        await message.answer(TEXT[lang]["invalid_text"])
+        return
+    if len(body) > 5000:
+        await message.answer(
+            "Сообщение слишком длинное. Максимум — 5000 символов."
+            if lang == "ru" else
+            "Билдирүү өтө узун. Эң көп дегенде 5000 белги."
+        )
+        return
+
+    code = data.get("conversation_code")
+    token = data.get("conversation_token")
+    if not code or not token:
+        await state.set_state(None)
+        await message.answer(TEXT[lang]["service_error"], reply_markup=main_menu_keyboard(lang))
+        return
+
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=8.0)) as client:
+            response = await client.post(
+                f"{API}/api/v1/reports/{code}/messages",
+                headers={"X-Applicant-Token": token},
+                json={"message": body},
+            )
+        if response.status_code in (401, 403):
+            await message.answer(
+                "Доступ отклонён. Начните переписку заново и проверьте секретный код."
+                if lang == "ru" else
+                "Кирүү четке кагылды. Кат алышууну кайра баштап, жашыруун кодду текшериңиз."
+            )
+            await state.set_state(None)
+            return
+        response.raise_for_status()
+    except (httpx.RequestError, httpx.HTTPStatusError, ValueError):
+        await message.answer(TEXT[lang]["service_error"])
+        return
+
+    await message.answer(
+        "✅ Сообщение отправлено сотрудникам. Можете отправить следующее."
+        if lang == "ru" else
+        "✅ Билдирүү кызматкерлерге жөнөтүлдү. Дагы билдирүү жөнөтсөңүз болот."
+    )
+
+
 # ============================================================
 # STATUS CHECK
 # ============================================================
