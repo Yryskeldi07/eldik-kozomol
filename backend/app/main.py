@@ -942,7 +942,99 @@ def department_transfers(status: str | None = None, limit: int = Query(100, ge=1
 @app.get('/api/v1/department/transfers/{transfer_id}')
 def department_transfer_detail(transfer_id: str, user: AdminUser = Depends(require_roles('department_user')), db: Session = Depends(get_db)):
     t=department_transfer_or_404(transfer_id,user,db); r=db.get(Report,t.report_id)
-    return {'transfer':transfer_dict(t),'report':{'public_code':r.public_code,'status':r.status.value,'category':r.category,'region':r.region,'district':r.district,'description':r.description,'created_at':iso(r.created_at),'priority':r.priority,'due_at':iso(r.due_at)},'attachments':[{'id':a.id,'name':a.original_name,'size':a.size,'content_type':a.content_type,'created_at':iso(a.created_at)} for a in db.scalars(select(Attachment).where(Attachment.report_id==r.id)).all()]}
+    attachments = db.scalars(select(Attachment).where(Attachment.report_id==r.id).order_by(Attachment.created_at.desc())).all()
+    return {
+        'transfer': transfer_dict(t),
+        'report': {
+            'public_code':r.public_code,'status':r.status.value,'category':r.category,
+            'region':r.region,'district':r.district,'description':r.description,
+            'created_at':iso(r.created_at),'priority':r.priority,'due_at':iso(r.due_at)
+        },
+        'attachments': [
+            {
+                'id':a.id,'name':a.original_name,'size':a.size,
+                'content_type':a.content_type,'created_at':iso(a.created_at),
+                'url':f'/api/v1/department/attachments/{a.id}',
+                'download_url':f'/api/v1/department/attachments/{a.id}',
+                'is_image':bool((a.content_type or '').lower().startswith('image/'))
+            }
+            for a in attachments
+        ]
+    }
+
+
+@app.get('/api/v1/department/attachments/{attachment_id}')
+async def department_download_attachment(
+    attachment_id: str,
+    user: AdminUser = Depends(require_roles('department_user')),
+    db: Session = Depends(get_db),
+):
+    # Resolve the attachment and verify that this exact department has a transfer
+    # for its parent report. Do not expose the general admin attachment endpoint.
+    attachment = db.get(Attachment, attachment_id)
+    if not attachment:
+        raise HTTPException(404, 'Файл не найден')
+
+    transfer = db.scalar(select(InteragencyTransfer).where(
+        InteragencyTransfer.report_id == attachment.report_id,
+        InteragencyTransfer.recipient_department == user.department_code,
+    ).limit(1))
+    if not transfer:
+        raise HTTPException(404, 'Файл не найден или недоступен вашему подразделению')
+
+    data = await asyncio.to_thread(_supabase_download, attachment.stored_name)
+    content_type = attachment.content_type or 'application/octet-stream'
+    disposition = 'inline' if content_type.lower().startswith('image/') or content_type.lower() == 'application/pdf' else 'attachment'
+    return Response(
+        content=data,
+        media_type=content_type,
+        headers={
+            'Content-Disposition': f'{disposition}; filename="{quote(attachment.original_name)}"',
+            'Cache-Control': 'no-store, private',
+            'X-Content-Type-Options': 'nosniff',
+        },
+    )
+
+
+@app.post('/api/v1/department/transfers/{transfer_id}/attachments', status_code=201)
+async def department_upload_attachment(
+    transfer_id: str,
+    file: UploadFile = File(...),
+    user: AdminUser = Depends(require_roles('department_user')),
+    db: Session = Depends(get_db),
+):
+    """Добавляет файл к обращению только через передачу своего подразделения."""
+    transfer = department_transfer_or_404(transfer_id, user, db)
+    report = db.get(Report, transfer.report_id)
+    if report is None:
+        raise HTTPException(404, 'Обращение не найдено')
+    claimed_type = (file.content_type or '').lower().split(';', 1)[0].strip()
+    data = await file.read(settings.max_upload_mb * 1024 * 1024 + 1)
+    detected_type = validate_upload(data, claimed_type, settings.max_upload_mb * 1024 * 1024)
+    original_name = Path(file.filename or 'file').name[:255]
+    stored = f'{uuid.uuid4().hex}{Path(original_name).suffix.lower()[:10]}'
+    await asyncio.to_thread(_supabase_upload, data, stored, detected_type)
+    try:
+        attachment = Attachment(report_id=report.id, original_name=original_name,
+            stored_name=stored, content_type=detected_type, size=len(data), uploaded_by=user.username)
+        db.add(attachment)
+        audit(db, report, user.username, 'Вложение подразделения', f'Добавлен файл: {original_name}')
+        db.commit()
+        db.refresh(attachment)
+    except Exception:
+        db.rollback()
+        try:
+            supabase_url, service_key, bucket = _supabase_storage_config()
+            req = urllib.request.Request(_storage_object_url(supabase_url, bucket, stored),
+                headers={'apikey': service_key, 'Authorization': f'Bearer {service_key}'}, method='DELETE')
+            await asyncio.to_thread(lambda: urllib.request.urlopen(req, timeout=30).read())
+        except Exception:
+            pass
+        raise HTTPException(500, 'Не удалось сохранить вложение в базе данных')
+    return {'ok': True, 'attachment': {'id':attachment.id,'name':attachment.original_name,
+        'size':attachment.size,'content_type':attachment.content_type,
+        'is_image':bool((attachment.content_type or '').startswith('image/')),
+        'url':f'/api/v1/department/attachments/{attachment.id}'}}
 
 @app.post('/api/v1/department/transfers/{transfer_id}/accept')
 def department_accept_transfer(transfer_id: str, user: AdminUser = Depends(require_roles('department_user')), db: Session = Depends(get_db)):
