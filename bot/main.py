@@ -30,9 +30,12 @@ load_dotenv()
 
 TOKEN = os.getenv("BOT_TOKEN", "").strip()
 API = os.getenv("API_BASE_URL", "http://localhost:8000").rstrip("/")
+BOT_API_SECRET = os.getenv("BOT_API_SECRET", "").strip()
 
 if not TOKEN:
     raise RuntimeError("BOT_TOKEN не найден. Проверьте переменную окружения BOT_TOKEN.")
+if not BOT_API_SECRET:
+    raise RuntimeError("BOT_API_SECRET не найден. Установите общий секрет бота и backend.")
 
 
 # ============================================================
@@ -122,7 +125,7 @@ TEXT: dict[str, dict[str, str]] = {
         "connection_error": "Не удалось подключиться к серверу. Попробуйте позже. Обращение не подтверждено как зарегистрированное.",
         "server_error": "Сервер не принял обращение. Попробуйте позже. Обращение не подтверждено как зарегистрированное.",
         "bad_response": "Сервер вернул некорректный ответ. Не удалось подтвердить регистрацию обращения.",
-        "registered": "✅ <b>Обращение зарегистрировано</b>\n\n<b>Номер:</b> <code>{code}</code>\n<b>Секретный код переписки:</b> <code>{access_token}</code>\n\nСохраните оба значения. Номер нужен для поиска обращения, секретный код — для чтения и отправки сообщений. Не передавайте секретный код посторонним.",
+        "registered": "✅ <b>Обращение зарегистрировано</b>\n\n<b>Номер:</b> <code>{code}</code>\n\nСохраните номер обращения. Для переписки достаточно этого номера в Telegram-аккаунте, с которого вы подали обращение.",
         "file_added": "📎 Файл <b>{name}</b> прикреплён к обращению <code>{code}</code>.",
         "file_help": "📎 <b>Добавьте доказательства до регистрации</b>\n\nОтправьте фото, видео или документы по одному. Это необязательно — можно продолжить без файлов.\nПоддерживаются JPG, PNG, WEBP, PDF, DOC, DOCX, MP4 и WEBM. Максимум 10 файлов, до 10 МБ каждый.",
         "file_added_stage": "✅ Файл добавлен. Всего: <b>{count}/10</b>. Можете отправить ещё или нажать «Завершить и проверить».",
@@ -214,7 +217,7 @@ TEXT: dict[str, dict[str, str]] = {
         "connection_error": "Серверге туташуу мүмкүн болгон жок. Кийинчерээк аракет кылыңыз. Кайрылуунун катталганы ырасталган жок.",
         "server_error": "Сервер кайрылууну кабыл алган жок. Кийинчерээк аракет кылыңыз.",
         "bad_response": "Сервер туура эмес жооп берди. Кайрылуунун катталганы ырасталган жок.",
-        "registered": "✅ <b>Кайрылуу катталды</b>\n\n<b>Номери:</b> <code>{code}</code>\n<b>Кат алышуунун жашыруун коду:</b> <code>{access_token}</code>\n\nЭки маалыматты тең сактаңыз. Номер кайрылууну табуу үчүн, жашыруун код билдирүүлөрдү окуу жана жөнөтүү үчүн керек. Кодду башка адамдарга бербеңиз.",
+        "registered": "✅ <b>Кайрылуу катталды</b>\n\n<b>Номери:</b> <code>{code}</code>\n\nКайрылуунун номерин сактаңыз. Кат алышуу үчүн ушул Telegram аккаунтуңуздан номерди киргизүү жетиштүү.",
         "file_added": "📎 <b>{name}</b> файлы <code>{code}</code> кайрылуусуна тиркелди.",
         "file_help": "📎 <b>Каттоодон мурун далилдерди тиркеңиз</b>\n\nСүрөт, видео же документтерди бирден жөнөтүңүз. Бул милдеттүү эмес — файлсыз да улантууга болот.\nJPG, PNG, WEBP, PDF, DOC, DOCX, MP4 жана WEBM. Эң көп 10 файл, ар бири 10 МБга чейин.",
         "file_added_stage": "✅ Файл кошулду. Жалпы: <b>{count}/10</b>. Дагы жөнөтүңүз же «Текшерип бүтүрүү» баскычын басыңыз.",
@@ -269,7 +272,6 @@ class Form(StatesGroup):
     attachments = State()
     status_code = State()
     message_code = State()
-    message_token = State()
     message_text = State()
     assist_when = State()
     assist_where = State()
@@ -304,13 +306,6 @@ def main_menu_keyboard(lang: str) -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text="🚀 Начать / Подать обращение" if lang == "ru" else "🚀 Баштоо / Кайрылуу жөнөтүү", callback_data="menu:new")],
         [InlineKeyboardButton(text=t["status"], callback_data="menu:status")],
         [InlineKeyboardButton(text="💬 Переписка / Кат алышуу", callback_data="menu:messages")],
-        [InlineKeyboardButton(text=t["assist"], callback_data="assist:start")],
-        [InlineKeyboardButton(text=t["safety"], callback_data="info:safety")],
-        [InlineKeyboardButton(text=t["evidence_guide"], callback_data="info:evidence")],
-        [InlineKeyboardButton(text=t["faq"], callback_data="info:faq")],
-        [InlineKeyboardButton(text=t["privacy"], callback_data="info:privacy")],
-        [InlineKeyboardButton(text=t["about"], callback_data="menu:about"),
-         InlineKeyboardButton(text=t["language"], callback_data="menu:language")],
         [InlineKeyboardButton(text=t["logout"], callback_data="menu:logout")],
     ])
 
@@ -793,6 +788,7 @@ async def submit_report(callback: CallbackQuery, state: FSMContext, bot: Bot):
     await state.update_data(submit_in_progress=True)
     payload = {
         "language": lang,
+        "telegram_user_id": str(callback.from_user.id),
         "category": data.get("category"),
         "region": data.get("region"),
         "district": data.get("district"),
@@ -802,7 +798,11 @@ async def submit_report(callback: CallbackQuery, state: FSMContext, bot: Bot):
     progress = await callback.message.answer(TEXT[lang]["sending"])
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(25.0, connect=8.0)) as client:
-            response = await client.post(f"{API}/api/v1/reports", json=payload)
+            response = await client.post(
+                f"{API}/api/v1/reports",
+                json=payload,
+                headers={"X-Bot-Secret": BOT_API_SECRET},
+            )
             response.raise_for_status()
             result = response.json()
     except httpx.RequestError:
@@ -833,7 +833,6 @@ async def submit_report(callback: CallbackQuery, state: FSMContext, bot: Bot):
     uploaded, remaining = await upload_pending_files(bot, public_code, upload_token, staged_files)
     text = TEXT[lang]["registered"].format(
         code=html.escape(public_code),
-        access_token=html.escape(upload_token),
     )
     if staged_files:
         text += TEXT[lang]["upload_summary"].format(ok=uploaded, total=len(staged_files))
@@ -1097,14 +1096,14 @@ async def attachments_fallback(message: Message, state: FSMContext):
 # ============================================================
 
 async def begin_conversation(callback: CallbackQuery, state: FSMContext):
-    """Начинает защищённую переписку заявителя по существующему обращению."""
+    """Открывает переписку по номеру обращения с проверкой владельца Telegram ID на backend."""
     data = await state.get_data()
     lang = get_lang(data)
     await state.set_state(Form.message_code)
     prompt = (
-        "Введите номер обращения (например, EK-ABC1234567)."
+        "Введите номер обращения (например, EK-ABC1234567). Переписка доступна только с Telegram-аккаунта, с которого подано обращение."
         if lang == "ru" else
-        "Кайрылуунун номерин киргизиңиз (мисалы, EK-ABC1234567)."
+        "Кайрылуунун номерин киргизиңиз (мисалы, EK-ABC1234567). Кат алышуу кайрылуу жөнөтүлгөн Telegram аккаунтунан гана жеткиликтүү."
     )
     await callback.message.answer(prompt, reply_markup=back_menu_keyboard(lang))
 
@@ -1116,42 +1115,20 @@ async def conversation_code(message: Message, state: FSMContext):
     if not re.fullmatch(r"EK-[A-Z0-9]{6,20}", code):
         await message.answer(TEXT[lang]["bad_code"])
         return
-    await state.update_data(conversation_code=code)
-    await state.set_state(Form.message_token)
-    prompt = (
-        "Теперь введите секретный код переписки, который бот выдал после регистрации обращения."
-        if lang == "ru" else
-        "Эми кайрылуу катталганда берилген кат алышуунун жашыруун кодун киргизиңиз."
-    )
-    await message.answer(prompt)
 
-
-async def conversation_token(message: Message, state: FSMContext):
-    data = await state.get_data()
-    lang = get_lang(data)
-    token = (message.text or "").strip()
-    if not token or len(token) > 512 or any(ch.isspace() for ch in token):
-        await message.answer(
-            "Код выглядит некорректно. Введите секретный код целиком."
-            if lang == "ru" else
-            "Код туура эмес көрүнөт. Жашыруун кодду толук киргизиңиз."
-        )
-        return
-
-    code = data.get("conversation_code")
-    headers = {"X-Applicant-Token": token}
+    telegram_user_id = str(message.from_user.id)
+    headers = {"X-Bot-Secret": BOT_API_SECRET, "X-Telegram-User-ID": telegram_user_id}
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=8.0)) as client:
-            response = await client.get(
-                f"{API}/api/v1/reports/{code}/messages",
-                headers=headers,
-            )
+            response = await client.get(f"{API}/api/v1/reports/{code}/messages", headers=headers)
         if response.status_code in (401, 403):
             await message.answer(
-                "Секретный код не подошёл. Проверьте его и отправьте ещё раз."
+                "Доступ к этому обращению с данного Telegram-аккаунта не разрешён. Проверьте номер и аккаунт, с которого подавали обращение."
                 if lang == "ru" else
-                "Жашыруун код туура эмес. Текшерип, кайра жөнөтүңүз."
+                "Бул кайрылууга ушул Telegram аккаунтунан кирүүгө уруксат жок. Номерди жана кайрылуу жөнөткөн аккаунтту текшериңиз.",
+                reply_markup=main_menu_keyboard(lang),
             )
+            await state.set_state(None)
             return
         if response.status_code == 404:
             await message.answer(TEXT[lang]["not_found"], reply_markup=main_menu_keyboard(lang))
@@ -1167,7 +1144,7 @@ async def conversation_token(message: Message, state: FSMContext):
         await state.set_state(None)
         return
 
-    await state.update_data(conversation_token=token)
+    await state.update_data(conversation_code=code, conversation_telegram_user_id=telegram_user_id)
     await state.set_state(Form.message_text)
     title = "💬 <b>Переписка по обращению</b>" if lang == "ru" else "💬 <b>Кайрылуу боюнча кат алышуу</b>"
     output = [title, f"<b>{html.escape(str(code))}</b>"]
@@ -1190,8 +1167,7 @@ async def conversation_token(message: Message, state: FSMContext):
         if lang == "ru" else
         "Кызматкерге жөнөтүү үчүн текстти кийинки билдирүүдө жазыңыз. Чыгуу үчүн /menu."
     )
-    rendered = "\n\n".join(output)
-    await message.answer(rendered[:3900], reply_markup=back_menu_keyboard(lang))
+    await message.answer("\n\n".join(output)[:3900], reply_markup=back_menu_keyboard(lang))
 
 
 async def send_conversation_message(message: Message, state: FSMContext):
@@ -1210,8 +1186,8 @@ async def send_conversation_message(message: Message, state: FSMContext):
         return
 
     code = data.get("conversation_code")
-    token = data.get("conversation_token")
-    if not code or not token:
+    telegram_user_id = str(message.from_user.id)
+    if not code or telegram_user_id != data.get("conversation_telegram_user_id"):
         await state.set_state(None)
         await message.answer(TEXT[lang]["service_error"], reply_markup=main_menu_keyboard(lang))
         return
@@ -1220,14 +1196,14 @@ async def send_conversation_message(message: Message, state: FSMContext):
         async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=8.0)) as client:
             response = await client.post(
                 f"{API}/api/v1/reports/{code}/messages",
-                headers={"X-Applicant-Token": token},
+                headers={"X-Bot-Secret": BOT_API_SECRET, "X-Telegram-User-ID": telegram_user_id},
                 json={"message": body},
             )
         if response.status_code in (401, 403):
             await message.answer(
-                "Доступ отклонён. Начните переписку заново и проверьте секретный код."
+                "Доступ отклонён. Используйте Telegram-аккаунт, с которого подавали обращение."
                 if lang == "ru" else
-                "Кирүү четке кагылды. Кат алышууну кайра баштап, жашыруун кодду текшериңиз."
+                "Кирүү четке кагылды. Кайрылуу жөнөткөн Telegram аккаунтуңузду колдонуңуз."
             )
             await state.set_state(None)
             return
@@ -1241,6 +1217,7 @@ async def send_conversation_message(message: Message, state: FSMContext):
         if lang == "ru" else
         "✅ Билдирүү кызматкерлерге жөнөтүлдү. Дагы билдирүү жөнөтсөңүз болот."
     )
+
 
 
 # ============================================================
@@ -1606,7 +1583,6 @@ async def main():
     # State-bound messages
     dp.message.register(status_code, Form.status_code)
     dp.message.register(conversation_code, Form.message_code)
-    dp.message.register(conversation_token, Form.message_token)
     dp.message.register(send_conversation_message, Form.message_text)
     dp.message.register(assistant_answer, Form.assist_when)
     dp.message.register(assistant_answer, Form.assist_where)

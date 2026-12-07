@@ -144,6 +144,15 @@ def startup():
         c.execute(text("ALTER TABLE reports ADD COLUMN IF NOT EXISTS due_at TIMESTAMPTZ"))
         c.execute(text("ALTER TABLE reports ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ"))
         c.execute(text("ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS department_code VARCHAR(160)"))
+        # Telegram ownership is stored separately so existing report records remain compatible.
+        c.execute(text("""
+            CREATE TABLE IF NOT EXISTS report_telegram_owners (
+                report_id VARCHAR(36) PRIMARY KEY REFERENCES reports(id) ON DELETE CASCADE,
+                telegram_user_id VARCHAR(32) NOT NULL,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )
+        """))
+        c.execute(text("CREATE INDEX IF NOT EXISTS ix_report_telegram_owners_user ON report_telegram_owners (telegram_user_id)"))
         # Additive compatibility migrations for databases created by earlier releases.
         c.execute(text("ALTER TABLE interagency_transfers ADD COLUMN IF NOT EXISTS recipient_staff_id VARCHAR(36) REFERENCES staff(id) ON DELETE SET NULL"))
         c.execute(text("ALTER TABLE interagency_transfers ADD COLUMN IF NOT EXISTS receiving_unit VARCHAR(160) NOT NULL DEFAULT ''"))
@@ -222,9 +231,36 @@ def public_upload_token(code:str)->str:
     return hmac.new(settings.app_secret.encode('utf-8'),message,hashlib.sha256).hexdigest()
 
 
+def verify_telegram_bot_secret(secret: str | None):
+    expected = os.getenv('BOT_API_SECRET', '').strip()
+    if not expected:
+        raise HTTPException(503, 'Telegram-интеграция не настроена на сервере')
+    if not secret or not hmac.compare_digest(secret, expected):
+        raise HTTPException(403, 'Доступ Telegram-бота запрещён')
+
+
 @app.post('/api/v1/reports',status_code=201)
-def create_report(p:ReportCreate,db:Session=Depends(get_db)):
-    r=Report(public_code=make_code(),**p.model_dump(),status=Status.new);db.add(r);db.commit();db.refresh(r)
+def create_report(
+    p: ReportCreate,
+    telegram_user_id: str | None = Header(default=None, alias='X-Telegram-User-Id'),
+    bot_secret: str | None = Header(default=None, alias='X-Bot-Secret'),
+    db: Session = Depends(get_db)
+):
+    r=Report(public_code=make_code(),**p.model_dump(),status=Status.new)
+    db.add(r)
+    db.flush()
+    # Only a request authenticated with the private bot secret can bind a Telegram account.
+    if telegram_user_id is not None:
+        verify_telegram_bot_secret(bot_secret)
+        telegram_id = str(telegram_user_id).strip()
+        if not telegram_id.isdigit() or len(telegram_id) > 32:
+            raise HTTPException(400, 'Некорректный Telegram ID')
+        db.execute(text("""
+            INSERT INTO report_telegram_owners (report_id, telegram_user_id)
+            VALUES (:report_id, :telegram_user_id)
+        """), {'report_id': r.id, 'telegram_user_id': telegram_id})
+    db.commit()
+    db.refresh(r)
     return {'public_code':r.public_code,'status':'new','message':'Обращение зарегистрировано. Сохраните номер для проверки статуса.','upload_token':public_upload_token(r.public_code)}
 @app.get('/api/v1/reports/{public_code}')
 def public_status(public_code: str, db: Session = Depends(get_db)):
@@ -307,6 +343,65 @@ def applicant_send_message(public_code: str, p: ApplicantMessageCreate, access_t
     db.add(item); report.updated_at = now(); audit(db, report, 'applicant', 'Дополнение заявителя', 'Получено новое сообщение по номеру обращения')
     db.commit(); db.refresh(item)
     return {'ok': True, 'id': item.id, 'created_at': iso(item.created_at)}
+
+def verify_telegram_report_owner(public_code: str, telegram_user_id: str, bot_secret: str | None, db: Session) -> Report:
+    verify_telegram_bot_secret(bot_secret)
+    telegram_id = str(telegram_user_id or '').strip()
+    if not telegram_id.isdigit() or len(telegram_id) > 32:
+        raise HTTPException(400, 'Некорректный Telegram ID')
+    report = find_report(db, public_code)
+    owner = db.execute(text("""
+        SELECT telegram_user_id FROM report_telegram_owners WHERE report_id = :report_id
+    """), {'report_id': report.id}).scalar_one_or_none()
+    if owner is None or not hmac.compare_digest(str(owner), telegram_id):
+        # Do not reveal whether the code exists or belongs to another Telegram account.
+        raise HTTPException(404, 'Обращение не найдено или не привязано к этому Telegram-аккаунту')
+    return report
+
+
+@app.get('/api/v1/telegram/reports/{public_code}/messages')
+def telegram_applicant_messages(
+    public_code: str,
+    telegram_user_id: str = Header(..., alias='X-Telegram-User-Id'),
+    bot_secret: str | None = Header(default=None, alias='X-Bot-Secret'),
+    db: Session = Depends(get_db)
+):
+    report = verify_telegram_report_owner(public_code, telegram_user_id, bot_secret, db)
+    rows = db.scalars(select(ApplicantMessage).where(
+        ApplicantMessage.report_id == report.id
+    ).order_by(ApplicantMessage.created_at.asc())).all()
+    for row in rows:
+        if row.sender_type == 'staff' and row.read_by_applicant_at is None:
+            row.read_by_applicant_at = now()
+    db.commit()
+    return {'public_code': public_code, 'messages': [
+        {'id': m.id, 'sender_type': m.sender_type, 'message': m.body, 'created_at': iso(m.created_at)}
+        for m in rows
+    ]}
+
+
+@app.post('/api/v1/telegram/reports/{public_code}/messages', status_code=201)
+def telegram_applicant_send_message(
+    public_code: str,
+    p: ApplicantMessageCreate,
+    telegram_user_id: str = Header(..., alias='X-Telegram-User-Id'),
+    bot_secret: str | None = Header(default=None, alias='X-Bot-Secret'),
+    db: Session = Depends(get_db)
+):
+    report = verify_telegram_report_owner(public_code, telegram_user_id, bot_secret, db)
+    body = p.message.strip()
+    if len(body) < 2 or len(body) > 5000:
+        raise HTTPException(400, 'Сообщение должно содержать 2–5000 символов')
+    if report.archived_at is not None:
+        raise HTTPException(409, 'Обращение находится в архиве. Переписка временно недоступна.')
+    item = ApplicantMessage(report_id=report.id, sender_type='applicant', body=body, author='Заявитель')
+    db.add(item)
+    report.updated_at = now()
+    audit(db, report, 'telegram', 'Сообщение заявителя через Telegram', 'Получено сообщение от привязанного Telegram-аккаунта')
+    db.commit()
+    db.refresh(item)
+    return {'ok': True, 'id': item.id, 'created_at': iso(item.created_at)}
+
 
 @app.post('/api/v1/reports/{public_code}/attachments')
 async def public_upload_attachment(
