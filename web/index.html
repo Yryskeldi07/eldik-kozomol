@@ -414,7 +414,7 @@ h1{font-size:clamp(48px,4.2vw,70px);margin:0 0 12px;letter-spacing:-1.6px}
 
 
 
-.hero-visual.hero-photo{display:block;position:relative;min-height:466px;height:100%;border:0;border-radius:0;box-shadow:none;overflow:hidden;background:#123b5b url("assets/hero-kyrgyzstan.jpg") center center/cover no-repeat}
+.hero-visual.hero-photo{display:block;position:relative;min-height:466px;height:100%;border:0;border-radius:0;box-shadow:none;overflow:hidden;background:#061a2d url("assets/ishenim-poster.jpg") center center/contain no-repeat}
 
 
 
@@ -662,6 +662,30 @@ textarea{min-height:160px}
  .category{min-height:108px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+
+
+/* ISHENIM campaign poster supplied by the project owner */
+.hero-inner{min-height:780px;grid-template-columns:43% 57%}
+.hero-visual.hero-photo{
+  min-height:780px;
+  background-image:url("assets/ishenim-poster.jpg") !important;
+  background-position:center center !important;
+  background-size:contain !important;
+  background-repeat:no-repeat !important;
+  background-color:#061a2d !important;
+}
+.hero-photo:before,.hero-photo:after{display:none !important}
+@media(max-width:680px){
+  .hero-inner{min-height:0}
+  .hero-photo.hero-visual{
+    width:100%;
+    height:auto;
+    min-height:0;
+    aspect-ratio:2/3;
+    background-size:contain !important;
+    background-position:center center !important;
+  }
+}
 
 </style>
 
