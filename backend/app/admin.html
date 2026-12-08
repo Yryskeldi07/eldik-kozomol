@@ -22,7 +22,7 @@
 
 
 
-<title>Элдик Көзөмөл — Администрирование</title>
+<title>ИШЕНИМ — Администрирование</title>
 
 
 
@@ -457,7 +457,7 @@ tr:hover td{background:color-mix(in srgb,var(--soft) 35%,transparent)}
 @media(max-width:600px){.hero{padding:19px}.hero h2{font-size:20px}.kpi-grid{gap:8px}.kpi{padding:13px}.kpi-value{font-size:25px}.bar-row{grid-template-columns:85px 1fr 25px}.deadline-calendar{gap:3px}.calendar-day{min-height:65px;padding:4px}.calendar-event{font-size:9px}.quick-grid{grid-template-columns:1fr 1fr}}
 
 
-/* ELдиК КӨЗӨМӨЛ 2.0 — premium control-room layer */
+/* ИШЕНИМ 2.0 — premium control-room layer */
 :root{--bg:#07111f;--surface:#0d1b2e;--ink:#eaf3ff;--muted:#9bb0ca;--line:#203854;--nav:#06101d;--nav2:#12345a;--accent:#28a9ff;--soft:#102b48;--green:#20d49a;--red:#ff5367;--amber:#ffbd4a;--shadow:0 16px 42px #0005}
 [data-theme=light]{--bg:#f1f5fb;--surface:#fff;--ink:#17243a;--muted:#718096;--line:#e1e9f3;--nav:#101d32;--nav2:#1c3150;--accent:#2870e8;--soft:#eaf1ff;--green:#138451;--red:#b42318;--amber:#a65b00;--shadow:0 10px 30px #17243a0d}
 body{background:radial-gradient(ellipse at 70% -15%,#123b61 0,transparent 42%),var(--bg);font-family:Inter,"Segoe UI",Arial,sans-serif;letter-spacing:.01em}
@@ -635,7 +635,7 @@ tr:hover td{background:#12304b!important}
 
 
 
-<div class="brand" style="color:var(--ink);padding:0 0 16px">Элдик Көзөмөл
+<div class="brand" style="color:var(--ink);padding:0 0 16px">ИШЕНИМ
 
 
 
@@ -695,7 +695,7 @@ tr:hover td{background:#12304b!important}
 
 
 
-<div class="brand">Элдик Көзөмөл<small>CONTROL CENTER · KG</small></div>
+<div class="brand">ИШЕНИМ<small>CONTROL CENTER · KG</small></div>
 
 
 
@@ -1022,7 +1022,7 @@ tr:hover td{background:#12304b!important}
 
 <section id="overviewPage" class="hidden">
  <div class="hero">
-  <h2>Центр управления «Элдик Көзөмөл»</h2>
+  <h2>Центр управления «ИШЕНИМ»</h2>
   <p>Единое рабочее пространство для контроля обращений, сроков исполнения, загрузки сотрудников и оперативных событий.</p>
   <div class="hero-actions">
    <button type="button" onclick="page('reports')">Открыть реестр обращений</button>
@@ -1321,7 +1321,7 @@ tr:hover td{background:#12304b!important}
 <section id="auditPage" class="hidden audit-workspace">
  <div class="audit-hero">
   <div class="audit-hero-copy">
-   <div class="audit-eyebrow">ELDIK KOZOMOL · CONTROL & SECURITY</div>
+   <div class="audit-eyebrow">ISHENIM · CONTROL & SECURITY</div>
    <h2>Журнал системы</h2>
    <p>Единая проверяемая хронология: кто выполнил действие, когда оно произошло, какое обращение затронуто и какие данные передал сервер.</p>
    <div class="audit-source-line"><span class="audit-source-dot"></span><span id="auditConnection">Источник: серверный журнал</span><span id="auditUpdated">Последнее обновление: —</span></div>
@@ -1441,7 +1441,7 @@ tr:hover td{background:#12304b!important}
 
 
 
-<p><b>Элдик Көзөмөл</b> — независимая техническая система регистрации и внутреннего учёта сообщений. Не является официальной государственной приёмной и не гарантирует передачу сообщения государственным органам.</p>
+<p><b>ИШЕНИМ</b> — независимая техническая система регистрации и внутреннего учёта сообщений. Не является официальной государственной приёмной и не гарантирует передачу сообщения государственным органам.</p>
 
 
 
@@ -4261,7 +4261,7 @@ function printCurrentReport(){
  const code=$('mcode').textContent||current,desc=$('description').textContent||'',meta=Array.from($('meta').children).map(x=>`<tr><th>${escapePrint(x.querySelector('small')?.textContent)}</th><td>${escapePrint(x.querySelector('b')?.textContent)}</td></tr>`).join('');
  const history=Array.from($('history').children).filter(x=>x.classList.contains('history-item')).map(x=>`<li><b>${escapePrint(x.querySelector('.history-action')?.textContent)}</b><br>${escapePrint(x.querySelector('.history-time')?.textContent)} · ${escapePrint(x.querySelector('.history-actor')?.textContent)}<br>${escapePrint(x.querySelector('.history-details')?.textContent)}</li>`).join('');
  const w=window.open('','_blank','noopener,noreferrer,width=900,height=700');if(!w){showToast('Разрешите всплывающие окна для печати');return}
- w.document.write(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Карточка ${escapePrint(code)}</title><style>body{font:14px Arial,sans-serif;color:#17243a;margin:32px}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{text-align:left;border:1px solid #d8e0ea;padding:8px;vertical-align:top}th{width:28%;background:#f3f6fb}.desc{white-space:pre-wrap;line-height:1.5;border:1px solid #d8e0ea;padding:14px;border-radius:8px}li{margin:10px 0;line-height:1.5}.muted{color:#64748b}@media print{button{display:none}}</style></head><body><h1>Элдик Көзөмөл — карточка обращения</h1><p class="muted">Номер: ${escapePrint(code)} · Сформировано: ${escapePrint(new Date().toLocaleString('ru-RU'))}</p><h2>Основные сведения</h2><table>${meta}</table><h2>Описание</h2><div class="desc">${escapePrint(desc)}</div><h2>История действий</h2><ol>${history||'<li>История не содержит записей.</li>'}</ol><p class="muted">Внутренний документ. Соблюдайте установленный порядок обращения с персональными и конфиденциальными данными.</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();
+ w.document.write(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Карточка ${escapePrint(code)}</title><style>body{font:14px Arial,sans-serif;color:#17243a;margin:32px}h1{font-size:22px}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{text-align:left;border:1px solid #d8e0ea;padding:8px;vertical-align:top}th{width:28%;background:#f3f6fb}.desc{white-space:pre-wrap;line-height:1.5;border:1px solid #d8e0ea;padding:14px;border-radius:8px}li{margin:10px 0;line-height:1.5}.muted{color:#64748b}@media print{button{display:none}}</style></head><body><h1>ИШЕНИМ — карточка обращения</h1><p class="muted">Номер: ${escapePrint(code)} · Сформировано: ${escapePrint(new Date().toLocaleString('ru-RU'))}</p><h2>Основные сведения</h2><table>${meta}</table><h2>Описание</h2><div class="desc">${escapePrint(desc)}</div><h2>История действий</h2><ol>${history||'<li>История не содержит записей.</li>'}</ol><p class="muted">Внутренний документ. Соблюдайте установленный порядок обращения с персональными и конфиденциальными данными.</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();
 }
 
 function markNotificationsRead(){notificationsReadAt=new Date().toISOString();localStorage.setItem('ek_notifications_read',notificationsReadAt);showToast('Список уведомлений отмечен как просмотренный')}

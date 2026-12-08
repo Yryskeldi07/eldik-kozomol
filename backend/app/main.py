@@ -13,7 +13,7 @@ from .db import Base, engine, get_db, SessionLocal
 from .models import Report, Status, Staff, AuditEvent, InternalNote, AdminUser, Attachment, InteragencyTransfer, ApplicantUpdate, ApplicantMessage
 from .schemas import (ReportCreate, ReportCreated, StatusUpdate, StaffCreate, AssignmentUpdate, NoteCreate, ApplicantUpdateCreate, ApplicantUpdatePublish, ApplicantMessageCreate)
 
-app=FastAPI(title='Элдик Көзөмөл API',version='3.0.0',description='Система учёта обращений и внутреннего контроля. Не является государственной приёмной.')
+app=FastAPI(title='ИШЕНИМ API',version='3.0.0',description='ИШЕНИМ — система учёта обращений и внутреннего контроля. Не является государственной приёмной.')
 
 @app.middleware("http")
 async def security_response_headers(request: Request, call_next):
