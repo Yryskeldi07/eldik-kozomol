@@ -841,9 +841,10 @@ tr:hover td{background:#12304b!important}
 
 </div>
 
-
-
-
+<div class="row super-only hidden" id="reportDeleteActions" style="margin:12px 0;align-items:center">
+ <div class="muted" style="flex:2">Удаление доступно только суперадминистратору. Будут удалены также архивные обращения и связанные файлы.</div>
+ <button class="danger" id="deleteAllReports" type="button">Удалить все обращения</button>
+</div>
 
 
 
@@ -1491,7 +1492,7 @@ tr:hover td{background:#12304b!important}
 
 
 
-<div class="toolbar"><button class="secondary" id="printCurrentReport" type="button">⎙ Печать карточки</button><button class="secondary" id="close">Закрыть</button></div>
+<div class="toolbar"><button class="secondary" id="printCurrentReport" type="button">⎙ Печать карточки</button><button class="danger super-only hidden" id="deleteCurrentReport" type="button">Удалить обращение</button><button class="secondary" id="close">Закрыть</button></div>
 
 
 
@@ -2190,6 +2191,79 @@ function renderHistory(history){
  }
 }
 
+async function deleteSingleReport(code){
+ if(!me||me.role!=='superadmin'){
+  showToast('Удалять обращения может только суперадминистратор.');
+  return;
+ }
+ const typed=window.prompt('Чтобы безвозвратно удалить обращение '+code+', введите его номер:');
+ if(typed===null)return;
+ if(typed.trim().toUpperCase()!==String(code).toUpperCase()){
+  showToast('Номер не совпадает. Обращение не удалено.');
+  return;
+ }
+ if(!window.confirm('Безвозвратно удалить обращение '+code+' вместе с вложениями, перепиской, историей и передачами?'))return;
+ try{
+  await api('/api/v1/admin/reports/'+encodeURIComponent(code),{
+   method:'DELETE',
+   body:JSON.stringify({confirmation:typed.trim()})
+  });
+  if(current===code){
+   $('modalbg').style.display='none';
+   $('attachments')?.querySelectorAll('[data-object-url]').forEach(el=>URL.revokeObjectURL(el.dataset.objectUrl));
+   current='';
+  }
+  showToast('Обращение '+code+' удалено.');
+  await refresh();
+  if(!$('archivePage').classList.contains('hidden')) await loadArchive();
+ }catch(e){
+  showToast('Не удалось удалить обращение: '+e.message);
+ }
+}
+
+async function deleteAllReports(){
+ if(!me||me.role!=='superadmin'){
+  showToast('Полная очистка доступна только суперадминистратору.');
+  return;
+ }
+ const button=$('deleteAllReports');
+ try{
+  const summary=await api('/api/v1/admin/reports/deletion-summary');
+  const total=Number(summary.total_reports||0);
+  if(total===0){showToast('В базе уже нет обращений.');return;}
+  const message='Будет безвозвратно удалено: '+total+' обращений.\n'+
+   'Активных: '+Number(summary.active_reports||0)+'. Архивных: '+Number(summary.archived_reports||0)+'.\n'+
+   'Вложений в хранилище: '+Number(summary.attachments||0)+'.\n\n'+
+   'Также удалятся переписка, внутренние заметки, журнал действий, передачи и привязки Telegram.\n'+
+   'Учётные записи администраторов и сотрудников, а также список исполнителей останутся.';
+  if(!window.confirm(message+'\n\nПродолжить?'))return;
+  const typed=window.prompt('Последнее подтверждение. Введите точно: УДАЛИТЬ ВСЕ ОБРАЩЕНИЯ');
+  if(typed===null)return;
+  if(typed.trim().toUpperCase()!=='УДАЛИТЬ ВСЕ ОБРАЩЕНИЯ'){
+   showToast('Фраза не совпадает. Ничего не удалено.');
+   return;
+  }
+  button.disabled=true;
+  button.dataset.previousText=button.textContent;
+  button.textContent='Удаление…';
+  const result=await api('/api/v1/admin/reports',{
+   method:'DELETE',
+   body:JSON.stringify({confirmation:typed.trim()})
+  });
+  $('modalbg').style.display='none';
+  $('attachments')?.querySelectorAll('[data-object-url]').forEach(el=>URL.revokeObjectURL(el.dataset.objectUrl));
+  current='';
+  showToast(result.message||('Удалено обращений: '+Number(result.deleted||0)));
+  await refresh();
+ }catch(e){
+  showToast('Не удалось очистить обращения: '+e.message);
+ }finally{
+  button.disabled=false;
+  button.textContent=button.dataset.previousText||'Удалить все обращения';
+ }
+}
+
+
 async function loadReports(){
 
 
@@ -2346,6 +2420,16 @@ b.onclick=()=>openReport(r.public_code);
 
 td.append(b);
 
+if(me&&me.role==='superadmin'){
+ const remove=document.createElement('button');
+ remove.type='button';
+ remove.className='danger';
+ remove.textContent='Удалить';
+ remove.style.marginLeft='6px';
+ remove.onclick=()=>deleteSingleReport(r.public_code);
+ td.append(remove);
+}
+
 
 
 tr.append(td);
@@ -2382,7 +2466,7 @@ async function loadArchive(){
    const tr=document.createElement('tr');tr.className='archive-row';
    const vals=[r.public_code,cats[r.category]||r.category,[r.region,r.district].filter(Boolean).join(' / ')||'—',r.assigned_staff_name||'Не назначен',prio[r.priority]||r.priority,'',dt(r.created_at),'Закрыто'];
    vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===0)td.className='code';if(i===5){const b=document.createElement('span');b.className='deadline-state deadline-ok';b.textContent=r.due_at?'Контроль остановлен':'Срок не устанавливался';td.append(b)}if(i===4){const b=document.createElement('span');b.className='badge '+(r.priority||'');b.textContent=v;td.textContent='';td.append(b)}if(i===7){const b=document.createElement('span');b.className='badge closed';b.textContent='ЗАКРЫТО · В АРХИВЕ';td.textContent='';td.append(b)}tr.append(td)});
-   const td=document.createElement('td'),btn=document.createElement('button');btn.className='secondary';btn.textContent='Открыть / восстановить';btn.onclick=()=>openReport(r.public_code);td.append(btn);tr.append(td);root.append(tr);
+   const td=document.createElement('td'),btn=document.createElement('button');btn.className='secondary';btn.textContent='Открыть / восстановить';btn.onclick=()=>openReport(r.public_code);td.append(btn);if(me&&me.role==='superadmin'){const remove=document.createElement('button');remove.type='button';remove.className='danger';remove.textContent='Удалить';remove.style.marginLeft='6px';remove.onclick=()=>deleteSingleReport(r.public_code);td.append(remove)}tr.append(td);root.append(tr);
   }
  }catch(e){$('archiveFound').textContent='Не удалось загрузить архив: '+e.message;$('archiveRows').innerHTML='<tr><td colspan="9">Ошибка загрузки архива</td></tr>';}
 }
@@ -4309,6 +4393,8 @@ $('loginPassword').onkeydown=e=>{if(e.key==='Enter')login()};
 
 
 $('refresh').onclick=refresh;
+if($('deleteAllReports'))$('deleteAllReports').onclick=deleteAllReports;
+if($('deleteCurrentReport'))$('deleteCurrentReport').onclick=()=>{if(current)deleteSingleReport(current)};
 $('exportCsv').onclick=exportReportsCsv;
 setupUploadDrop();
 

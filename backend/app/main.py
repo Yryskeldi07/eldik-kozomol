@@ -7,7 +7,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
-from sqlalchemy import select, func, text, or_
+from sqlalchemy import select, func, text, or_, delete
 from .config import settings
 from .db import Base, engine, get_db, SessionLocal
 from .models import Report, Status, Staff, AuditEvent, InternalNote, AdminUser, Attachment, InteragencyTransfer, ApplicantUpdate, ApplicantMessage
@@ -506,6 +506,143 @@ def reports(status:str|None=None,category:str|None=None,region:str|None=None,sea
     for r in rows:
         d=report_dict(r);d['assigned_staff_name']=staff.get(r.assigned_staff_id);items.append(d)
     return {'items':items,'total':total,'limit':limit,'offset':offset}
+@app.get('/api/v1/admin/reports/deletion-summary')
+def report_deletion_summary(
+    user: AdminUser = Depends(require_roles('superadmin')),
+    db: Session = Depends(get_db),
+):
+    """Counts all reports, including archived ones, for the irreversible-delete dialog."""
+    total = db.scalar(select(func.count()).select_from(Report)) or 0
+    archived = db.scalar(
+        select(func.count()).select_from(Report).where(Report.archived_at.is_not(None))
+    ) or 0
+    attachments = db.scalar(select(func.count()).select_from(Attachment)) or 0
+    return {
+        'total_reports': total,
+        'active_reports': total - archived,
+        'archived_reports': archived,
+        'attachments': attachments,
+    }
+
+
+def _report_ids_query(report_id: str | None):
+    query = select(Report.id)
+    if report_id is not None:
+        query = query.where(Report.id == report_id)
+    return query
+
+
+def _delete_report_database_rows(db: Session, report_id: str | None = None) -> int:
+    """Delete report-linked rows explicitly, but preserve users and staff."""
+    report_ids = _report_ids_query(report_id)
+
+    # Explicit deletion keeps this safe even if an older database constraint was
+    # created without ON DELETE CASCADE. The Telegram ownership mapping is a
+    # small auxiliary table created by startup() and is removed separately.
+    for model in (
+        ApplicantMessage,
+        ApplicantUpdate,
+        InteragencyTransfer,
+        InternalNote,
+        AuditEvent,
+        Attachment,
+    ):
+        db.execute(delete(model).where(model.report_id.in_(report_ids)))
+
+    if report_id is None:
+        db.execute(text(
+            'DELETE FROM report_telegram_owners '
+            'WHERE report_id IN (SELECT id FROM reports)'
+        ))
+        result = db.execute(delete(Report))
+    else:
+        db.execute(
+            text('DELETE FROM report_telegram_owners WHERE report_id = :report_id'),
+            {'report_id': report_id},
+        )
+        result = db.execute(delete(Report).where(Report.id == report_id))
+
+    return int(result.rowcount or 0)
+
+
+@app.delete('/api/v1/admin/reports/{code}')
+async def delete_single_report(
+    code: str,
+    p: dict,
+    user: AdminUser = Depends(require_roles('superadmin')),
+    db: Session = Depends(get_db),
+):
+    """Permanently delete one report and all data/files linked to it."""
+    confirmation = str(p.get('confirmation') or '').strip().upper()
+    if not hmac.compare_digest(confirmation, code.upper()):
+        raise HTTPException(400, 'Подтверждение не совпадает с номером обращения')
+
+    report = find_report(db, code)
+    stored_names = db.scalars(
+        select(Attachment.stored_name).where(Attachment.report_id == report.id)
+    ).all()
+
+    # Remove external file objects first. If Storage is unavailable, the database
+    # record remains intact and the superadmin can safely retry the operation.
+    await _delete_supabase_objects(stored_names)
+
+    try:
+        deleted = _delete_report_database_rows(db, report.id)
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(
+            500,
+            'Файлы обработаны, но удалить запись из базы не удалось. '
+            'Обратитесь к администратору базы данных.',
+        ) from exc
+
+    return {
+        'ok': True,
+        'deleted': deleted,
+        'public_code': code,
+        'message': f'Обращение {code} и связанные с ним данные удалены.',
+    }
+
+
+@app.delete('/api/v1/admin/reports')
+async def delete_all_reports(
+    p: dict,
+    user: AdminUser = Depends(require_roles('superadmin')),
+    db: Session = Depends(get_db),
+):
+    """Permanently delete every report (active and archived), but not users/staff."""
+    expected_confirmation = 'УДАЛИТЬ ВСЕ ОБРАЩЕНИЯ'
+    confirmation = str(p.get('confirmation') or '').strip().upper()
+    if not hmac.compare_digest(confirmation, expected_confirmation):
+        raise HTTPException(400, f'Для подтверждения введите: {expected_confirmation}')
+
+    total = db.scalar(select(func.count()).select_from(Report)) or 0
+    if total == 0:
+        return {'ok': True, 'deleted': 0, 'message': 'В базе уже нет обращений.'}
+
+    stored_names = db.scalars(select(Attachment.stored_name)).all()
+    await _delete_supabase_objects(stored_names)
+
+    try:
+        deleted = _delete_report_database_rows(db)
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(
+            500,
+            'Файлы обработаны, но очистить записи базы не удалось. '
+            'Обратитесь к администратору базы данных.',
+        ) from exc
+
+    return {
+        'ok': True,
+        'deleted': deleted,
+        'attachments_processed': len(stored_names),
+        'message': f'Удалено обращений: {deleted}. Связанные сообщения, история, передачи и вложения удалены.',
+    }
+
+
 @app.get('/api/v1/admin/reports/{code}')
 def detail(code:str,user:AdminUser=Depends(require_roles('viewer')),db:Session=Depends(get_db)):
     r=find_report(db,code);d=report_dict(r,True)
@@ -718,6 +855,67 @@ def _storage_object_url(supabase_url: str, bucket: str, stored_name: str) -> str
     safe_bucket = quote(bucket, safe='')
     safe_path = '/'.join(quote(part, safe='') for part in stored_name.split('/'))
     return f'{supabase_url}/storage/v1/object/{safe_bucket}/{safe_path}'
+
+
+
+def _delete_supabase_object_sync(
+    supabase_url: str,
+    service_key: str,
+    bucket: str,
+    stored_name: str,
+) -> None:
+    request = urllib.request.Request(
+        _storage_object_url(supabase_url, bucket, stored_name),
+        headers={'apikey': service_key, 'Authorization': f'Bearer {service_key}'},
+        method='DELETE',
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            response.read()
+    except urllib.error.HTTPError as exc:
+        # An already-missing object is treated as successfully cleaned up.
+        if exc.code == 404:
+            return
+        details = exc.read().decode('utf-8', errors='replace')[:500]
+        raise RuntimeError(f'Storage вернул HTTP {exc.code}: {details}') from exc
+    except Exception as exc:
+        raise RuntimeError(f'Не удалось связаться с Supabase Storage: {str(exc)[:250]}') from exc
+
+
+async def _delete_supabase_objects(stored_names: list[str]) -> int:
+    """Delete attached objects from Supabase in small concurrent batches."""
+    unique_names = list(dict.fromkeys(name for name in stored_names if name))
+    if not unique_names:
+        return 0
+
+    supabase_url, service_key, bucket = _supabase_storage_config()
+    failures: list[tuple[str, str]] = []
+
+    for offset in range(0, len(unique_names), 8):
+        batch = unique_names[offset:offset + 8]
+        results = await asyncio.gather(*[
+            asyncio.to_thread(
+                _delete_supabase_object_sync,
+                supabase_url,
+                service_key,
+                bucket,
+                name,
+            )
+            for name in batch
+        ], return_exceptions=True)
+        for name, result in zip(batch, results):
+            if isinstance(result, BaseException):
+                failures.append((name, str(result)))
+
+    if failures:
+        first_name, first_error = failures[0]
+        raise HTTPException(
+            502,
+            f'Не удалось удалить {len(failures)} из {len(unique_names)} файлов из хранилища '
+            f'(пример: {first_name}). Обращения в базе не удалены; повторите операцию. '
+            f'Причина: {first_error[:250]}',
+        )
+    return len(unique_names)
 
 
 def _supabase_upload(data: bytes, stored_name: str, content_type: str) -> None:
