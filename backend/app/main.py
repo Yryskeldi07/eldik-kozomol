@@ -573,9 +573,8 @@ async def delete_single_report(
     db: Session = Depends(get_db),
 ):
     """Permanently delete one report and all data/files linked to it."""
-    confirmation = str(p.get('confirmation') or '').strip().upper()
-    if not hmac.compare_digest(confirmation, code.upper()):
-        raise HTTPException(400, 'Подтверждение не совпадает с номером обращения')
+    if p.get('confirmed') is not True:
+        raise HTTPException(400, 'Удаление не подтверждено')
 
     report = find_report(db, code)
     stored_names = db.scalars(
@@ -612,10 +611,8 @@ async def delete_all_reports(
     db: Session = Depends(get_db),
 ):
     """Permanently delete every report (active and archived), but not users/staff."""
-    expected_confirmation = 'УДАЛИТЬ ВСЕ ОБРАЩЕНИЯ'
-    confirmation = str(p.get('confirmation') or '').strip().upper()
-    if not hmac.compare_digest(confirmation, expected_confirmation):
-        raise HTTPException(400, f'Для подтверждения введите: {expected_confirmation}')
+    if p.get('confirmed') is not True:
+        raise HTTPException(400, 'Полная очистка не подтверждена')
 
     total = db.scalar(select(func.count()).select_from(Report)) or 0
     if total == 0:

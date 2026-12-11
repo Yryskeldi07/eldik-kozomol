@@ -2196,17 +2196,14 @@ async function deleteSingleReport(code){
   showToast('Удалять обращения может только суперадминистратор.');
   return;
  }
- const typed=window.prompt('Чтобы безвозвратно удалить обращение '+code+', введите его номер:');
- if(typed===null)return;
- if(typed.trim().toUpperCase()!==String(code).toUpperCase()){
-  showToast('Номер не совпадает. Обращение не удалено.');
-  return;
- }
- if(!window.confirm('Безвозвратно удалить обращение '+code+' вместе с вложениями, перепиской, историей и передачами?'))return;
+ const confirmed=window.confirm(
+  'Безвозвратно удалить обращение '+code+' вместе с вложениями, перепиской, историей и передачами?'
+ );
+ if(!confirmed)return;
  try{
   await api('/api/v1/admin/reports/'+encodeURIComponent(code),{
    method:'DELETE',
-   body:JSON.stringify({confirmation:typed.trim()})
+   body:JSON.stringify({confirmed:true})
   });
   if(current===code){
    $('modalbg').style.display='none';
@@ -2236,19 +2233,13 @@ async function deleteAllReports(){
    'Вложений в хранилище: '+Number(summary.attachments||0)+'.\n\n'+
    'Также удалятся переписка, внутренние заметки, журнал действий, передачи и привязки Telegram.\n'+
    'Учётные записи администраторов и сотрудников, а также список исполнителей останутся.';
-  if(!window.confirm(message+'\n\nПродолжить?'))return;
-  const typed=window.prompt('Последнее подтверждение. Введите точно: УДАЛИТЬ ВСЕ ОБРАЩЕНИЯ');
-  if(typed===null)return;
-  if(typed.trim().toUpperCase()!=='УДАЛИТЬ ВСЕ ОБРАЩЕНИЯ'){
-   showToast('Фраза не совпадает. Ничего не удалено.');
-   return;
-  }
+  if(!window.confirm(message+'\n\nБезвозвратно удалить все обращения?'))return;
   button.disabled=true;
   button.dataset.previousText=button.textContent;
   button.textContent='Удаление…';
   const result=await api('/api/v1/admin/reports',{
    method:'DELETE',
-   body:JSON.stringify({confirmation:typed.trim()})
+   body:JSON.stringify({confirmed:true})
   });
   $('modalbg').style.display='none';
   $('attachments')?.querySelectorAll('[data-object-url]').forEach(el=>URL.revokeObjectURL(el.dataset.objectUrl));
