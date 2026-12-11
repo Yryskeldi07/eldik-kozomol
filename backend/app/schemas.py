@@ -1,10 +1,17 @@
+"""Pydantic request/response schemas for the ИШЕНИМ API.
+
+Keep these field names compatible with the existing web site, Telegram bot,
+admin panel, department portal, and SQLAlchemy models.
+"""
+
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field
 
 
-# Категории сохранены из исходного файла пользователя.
+# Keep older values accepted so previously created drafts/integrations do not
+# fail validation when a client still submits one of the earlier categories.
 Category = Literal[
     "corruption",
     "crime",
@@ -32,9 +39,12 @@ ReportStatusValue = Literal[
 ]
 
 ApplicantUpdateType = Literal["progress", "final"]
+ApplicantMessageSender = Literal["applicant", "staff"]
 
 
 class ReportCreate(BaseModel):
+    """Public report submission from the website or Telegram bot."""
+
     language: Literal["ru", "ky"] = "ru"
     category: Category
     region: str | None = Field(default=None, max_length=100)
@@ -68,17 +78,22 @@ class NoteCreate(BaseModel):
     body: str = Field(min_length=1, max_length=5000)
 
 
-# Публичное обновление для заявителя. Имя сотрудника в публичную схему не включается.
 class ApplicantUpdateCreate(BaseModel):
+    """Progress notice or final response intended for the applicant."""
+
     update_type: ApplicantUpdateType = "progress"
     message: str = Field(min_length=3, max_length=5000)
 
 
 class ApplicantUpdatePublish(BaseModel):
+    """Publish or unpublish an existing applicant-facing update."""
+
     is_published: bool
 
 
 class ApplicantUpdateResponse(BaseModel):
+    """Safe public update; internal author details are deliberately omitted."""
+
     id: str
     update_type: ApplicantUpdateType
     message: str
@@ -86,6 +101,8 @@ class ApplicantUpdateResponse(BaseModel):
 
 
 class ApplicantStatusResponse(BaseModel):
+    """Only data intended to be visible to the applicant."""
+
     public_code: str
     status: ReportStatusValue
     created_at: datetime
@@ -96,15 +113,15 @@ class ApplicantStatusResponse(BaseModel):
     department: str | None = None
 
 
-# Сообщение в двусторонней переписке. Отправителя и report_id определяет сервер,
-# поэтому клиент не может подменить роль отправителя или привязать сообщение к другому делу.
 class ApplicantMessageCreate(BaseModel):
+    """Message body; sender identity and report are always resolved server-side."""
+
     message: str = Field(min_length=2, max_length=5000)
 
 
 class ApplicantMessageResponse(BaseModel):
     id: str
-    sender_type: Literal["applicant", "staff"]
+    sender_type: ApplicantMessageSender
     message: str
     created_at: datetime
 
@@ -112,18 +129,3 @@ class ApplicantMessageResponse(BaseModel):
 class ApplicantConversationResponse(BaseModel):
     public_code: str
     messages: list[ApplicantMessageResponse] = Field(default_factory=list)
-
-
-# Запрещаем случайно принимать дополнительные поля в критичных входных схемах.
-# При этом не меняем существующие имена полей, чтобы сохранить совместимость API.
-for _schema in (
-    ReportCreate,
-    StatusUpdate,
-    StaffCreate,
-    AssignmentUpdate,
-    NoteCreate,
-    ApplicantUpdateCreate,
-    ApplicantUpdatePublish,
-    ApplicantMessageCreate,
-):
-    _schema.model_config = ConfigDict(extra="forbid")

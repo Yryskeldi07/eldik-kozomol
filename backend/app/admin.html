@@ -615,7 +615,7 @@ tr:hover td{background:#12304b!important}
 .transfer-panel{border:1px solid #28577c;border-radius:15px;padding:16px;background:linear-gradient(145deg,var(--surface),color-mix(in srgb,var(--surface) 88%,#0876b9));}
 .transfer-panel h3{margin:0 0 7px}.transfer-panel .transfer-intro{color:var(--muted);font-size:12px;line-height:1.55;margin:0 0 13px}
 .transfer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.transfer-grid label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.transfer-grid .wide{grid-column:1/-1}
-.transfer-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.transfer-history{display:grid;gap:8px;margin-top:12px}.transfer-entry{border:1px solid var(--line);border-radius:11px;padding:12px;background:var(--bg)}.transfer-entry-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.transfer-state{font-size:10px;font-weight:800;padding:4px 8px;border-radius:99px;background:var(--soft);color:var(--accent)}.transfer-state.pending{background:#493719;color:#ffd27a}.transfer-state.accepted{background:#123b2a;color:#8de0b4}.transfer-state.rejected{background:#4a2026;color:#ff9da7}.transfer-entry p{margin:7px 0 0;font-size:12px;line-height:1.5;white-space:pre-wrap}.transfer-help{font-size:11px;color:var(--muted);line-height:1.5;margin-top:8px}
+.transfer-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.transfer-history{display:grid;gap:8px;margin-top:12px}.transfer-entry{border:1px solid var(--line);border-radius:11px;padding:12px;background:var(--bg)}.transfer-entry-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.transfer-state{font-size:10px;font-weight:800;padding:4px 8px;border-radius:99px;background:var(--soft);color:var(--accent)}.transfer-state.pending{background:#493719;color:#ffd27a}.transfer-state.accepted{background:#123b2a;color:#8de0b4}.transfer-state.rejected{background:#4a2026;color:#ff9da7}.transfer-state.completed{background:#123b2a;color:#8de0b4}.transfer-entry p{margin:7px 0 0;font-size:12px;line-height:1.5;white-space:pre-wrap}.transfer-help{font-size:11px;color:var(--muted);line-height:1.5;margin-top:8px}
 @media(max-width:700px){.transfer-grid{grid-template-columns:1fr}.transfer-grid .wide{grid-column:auto}}
 </style>
 
@@ -1253,18 +1253,12 @@ tr:hover td{background:#12304b!important}
 
 <div id="newDepartmentWrap" class="hidden">
 <label for="newDepartment">Подразделение</label>
-<select id="newDepartment">
+<select id="newDepartment" required>
 <option value="">Выберите подразделение</option>
 <option value="ГУУР">ГУУР</option>
-<option value="СОБ">СОБ</option>
 <option value="СВР">СВР</option>
-<option value="Академия МВД КР">Академия МВД КР</option>
-<option value="Другое подразделение">Другое подразделение</option>
 </select>
-<div id="newDepartmentCustomWrap" class="hidden" style="margin-top:8px">
-<label for="newDepartmentCustom">Название подразделения</label>
-<input id="newDepartmentCustom" maxlength="160" placeholder="Введите точное название подразделения">
-</div>
+<div class="muted" style="font-size:11px;margin-top:7px">Для сотрудников кабинета доступны только ГУУР и СВР.</div>
 </div>
 <div><label>Пароль (минимум 14 символов)</label><input id="newPassword" autocomplete="new-password"></div>
 
@@ -1601,11 +1595,10 @@ tr:hover td{background:#12304b!important}
 
 <div class="section transfer-panel" id="transferPanel">
  <h3>⇢ Передать в другое подразделение</h3>
- <p class="transfer-intro">Передача оформляется как отдельное поручение. Текущий ответственный сохраняется до подтверждения принимающей стороной — так обращение не потеряется между подразделениями.</p>
+ <p class="transfer-intro">Передача оформляется как отдельное поручение в ГУУР или СВР. Текущий ответственный сохраняется до подтверждения принимающей стороной, поэтому обращение не теряется между подразделениями.</p>
  <div class="transfer-grid">
-  <div><label for="transferDepartment">Подразделение-получатель *</label><select id="transferDepartment"><option value="">Выберите подразделение</option><option value="СОБ">СОБ</option><option value="ГУУР">ГУУР</option><option value="СВР">СВР</option><option value="Академия МВД КР">Академия МВД КР</option><option value="Другое подразделение">Другое подразделение</option></select></div>
+  <div><label for="transferDepartment">Подразделение-получатель *</label><select id="transferDepartment" required><option value="">Выберите подразделение</option><option value="ГУУР">ГУУР</option><option value="СВР">СВР</option></select><div class="transfer-help">Новые передачи можно направлять только в ГУУР или СВР.</div></div>
   <div><label for="transferStaff">Сотрудник-получатель</label><select id="transferStaff"><option value="">Назначить позже / подразделению</option></select></div>
-  <div id="transferCustomWrap" class="wide hidden"><label for="transferCustomDepartment">Название другого подразделения *</label><input id="transferCustomDepartment" maxlength="160" placeholder="Укажите точное название подразделения"></div>
   <div><label for="transferType">Цель передачи</label><select id="transferType"><option value="execution">Передача на исполнение</option><option value="review">Рассмотрение по компетенции</option><option value="assistance">Запрос содействия</option><option value="joint">Совместная работа</option><option value="information">Направление информации</option></select></div>
   <div><label for="transferUnit">Управление / отдел / подразделение внутри адресата</label><input id="transferUnit" maxlength="160" placeholder="Например: профильное управление или отдел"></div>
   <div><label for="transferDue">Срок ответа / принятия</label><input id="transferDue" type="datetime-local"></div>
@@ -2469,10 +2462,8 @@ $('staffList').append(d)
 function transferDepartmentAliases(name=''){
  const n=String(name||'').toLocaleLowerCase('ru').replace(/[ё]/g,'е').replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();
  const groups={
-  'СОБ':['соп'],
   'ГУУР':['гуур','гуур мвд','главное управление уголовного розыска'],
-  'СВР':['свр'],
-  'Академия МВД КР':['академия мвд кр','академия мвд','академия мвд кыргызской республики','академия мвд кыргызской республики имени генерал майора милиции алиева э а']
+  'СВР':['свр']
  };
  const key=Object.keys(groups).find(k=>k.toLocaleLowerCase('ru')===String(name||'').toLocaleLowerCase('ru'));
  return key?[...groups[key],key.toLocaleLowerCase('ru')]:[n];
@@ -2488,7 +2479,7 @@ function renderTransferHistory(items=[]){
  const root=$('transferHistory');if(!root)return;root.replaceChildren();
  if(!Array.isArray(items)||!items.length){const e=document.createElement('div');e.className='history-empty';e.textContent='Передач по этому обращению пока нет.';root.append(e);return;}
  [...items].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).forEach(t=>{
-  const card=document.createElement('article');card.className='transfer-entry';const top=document.createElement('div');top.className='transfer-entry-top';const title=document.createElement('b');title.textContent=(t.from_department||'Текущее подразделение')+' → '+(t.to_department||t.destination_department||'Получатель не указан');const state=document.createElement('span');const st=String(t.status||'pending').toLowerCase();state.className='transfer-state '+(st==='accepted'?'accepted':st==='rejected'?'rejected':'pending');state.textContent=st==='accepted'?'Принято':st==='rejected'?'Отклонено':'Ожидает подтверждения';top.append(title,state);
+  const card=document.createElement('article');card.className='transfer-entry';const top=document.createElement('div');top.className='transfer-entry-top';const title=document.createElement('b');title.textContent=(t.from_department||'Текущее подразделение')+' → '+(t.to_department||t.destination_department||'Получатель не указан');const state=document.createElement('span');const st=String(t.status||'pending').toLowerCase();state.className='transfer-state '+(st==='accepted'?'accepted':st==='rejected'?'rejected':st==='completed'?'completed':'pending');state.textContent=st==='accepted'?'Принято':st==='rejected'?'Отклонено':st==='completed'?'Завершено':'Ожидает подтверждения';top.append(title,state);
   const meta=document.createElement('p');meta.textContent='Создал: '+(t.created_by_name||t.created_by||'—')+' · '+dt(t.created_at)+' · Получатель: '+(t.to_staff_name||t.destination_staff_name||'подразделение');
   const typeLabels={execution:'Передача на исполнение',review:'Рассмотрение по компетенции',assistance:'Запрос содействия',joint:'Совместная работа',information:'Направление информации'};const reason=document.createElement('p');reason.textContent='Цель: '+(typeLabels[t.transfer_type]||t.transfer_type||'не указана')+(t.receiving_unit?'\nАдресат / отдел: '+t.receiving_unit:'')+'\nОснование: '+(t.reason||'не указано')+(t.due_at?'\nСрок: '+dt(t.due_at):'');card.append(top,meta,reason);
   if(st==='pending' && t.id){const actions=document.createElement('div');actions.className='transfer-actions';const accept=document.createElement('button');accept.type='button';accept.textContent='Подтвердить приём';accept.onclick=()=>respondTransfer(t.id,'accept');const reject=document.createElement('button');reject.type='button';reject.className='danger';reject.textContent='Отклонить';reject.onclick=()=>respondTransfer(t.id,'reject');actions.append(accept,reject);card.append(actions)}
@@ -2496,11 +2487,10 @@ function renderTransferHistory(items=[]){
  });
 }
 async function submitTransfer(){
- if(!current)return;const selected=$('transferDepartment').value,custom=$('transferCustomDepartment').value.trim(),department=selected==='Другое подразделение'?custom:selected,reason=$('transferReason').value.trim();
- if(!department||!reason){$('transferMessage').textContent='Выберите подразделение-получателя и укажите основание передачи.';return;}
- if(selected==='Другое подразделение'&&!custom){$('transferMessage').textContent='Укажите точное название другого подразделения.';return;}
+ if(!current)return;const department=$('transferDepartment').value,reason=$('transferReason').value.trim();
+ if(!['ГУУР','СВР'].includes(department)){$('transferMessage').textContent='Выберите ГУУР или СВР в качестве подразделения-получателя.';return;}
+ if(!reason){$('transferMessage').textContent='Укажите основание передачи и задачу для принимающего подразделения.';return;}
  if(reason.length>5000){$('transferMessage').textContent='Основание передачи не должно превышать 5000 символов.';return;}
- if(department.length>160){$('transferMessage').textContent='Название подразделения не должно превышать 160 символов.';return;}
  const dueValue=$('transferDue').value;
  if(dueValue){
   const parsedDue=new Date(dueValue);
@@ -2510,11 +2500,11 @@ async function submitTransfer(){
  const button=$('submitTransfer');button.disabled=true;$('transferMessage').textContent='Оформляем передачу…';
  try{
   const due=dueValue?new Date(dueValue).toISOString():null;
-  const payload={to_department:department,destination_department:department,department_code:selected,to_staff_id:$('transferStaff').value||null,destination_staff_id:$('transferStaff').value||null,due_at:due,priority:$('transferPriority').value,transfer_type:$('transferType').value,receiving_unit:$('transferUnit').value.trim()||null,reason};
+  const payload={recipient_department:department,to_department:department,destination_department:department,department_code:department,to_staff_id:$('transferStaff').value||null,destination_staff_id:$('transferStaff').value||null,due_at:due,deadline:due,priority:$('transferPriority').value,transfer_type:$('transferType').value,receiving_unit:$('transferUnit').value.trim()||'',reason,legal_basis:reason};
   await api('/api/v1/admin/reports/'+encodeURIComponent(current)+'/transfers',{method:'POST',body:JSON.stringify(payload)});
   $('transferMessage').textContent='Передача зарегистрирована. До подтверждения принимающей стороной текущая ответственность сохраняется. Проверьте статус в истории передач.';
-  $('transferReason').value='';$('transferDue').value='';$('transferUnit').value='';$('transferCustomDepartment').value='';$('transferDepartment').value='';$('transferType').value='execution';$('transferPriority').value='normal';$('transferCustomWrap').classList.add('hidden');await openReport(current);await loadReports();
- }catch(e){$('transferMessage').textContent='Не удалось оформить передачу: '+e.message+'. Возможно, backend ещё не поддерживает расширенные поля передачи.'}
+  $('transferReason').value='';$('transferDue').value='';$('transferUnit').value='';$('transferDepartment').value='';$('transferType').value='execution';$('transferPriority').value='normal';transferPopulateStaff('');await openReport(current);await loadReports();
+ }catch(e){$('transferMessage').textContent='Не удалось оформить передачу: '+e.message}
  finally{button.disabled=false}
 }
 async function respondTransfer(id,decision){
@@ -2667,7 +2657,7 @@ $('dueAt').value=r.due_at?localDateTimeValue(new Date(r.due_at)):'';
 
 
 $('assignee').value=r.assigned_staff_id||'';
-$('transferMessage').textContent='';$('transferDepartment').value='';$('transferStaff').value='';$('transferReason').value='';$('transferDue').value='';$('transferUnit').value='';$('transferCustomDepartment').value='';$('transferType').value='execution';$('transferPriority').value='normal';$('transferCustomWrap').classList.add('hidden');transferPopulateStaff('');renderTransferHistory(r.transfer_history||r.transfers||[]);
+$('transferMessage').textContent='';$('transferDepartment').value='';$('transferStaff').value='';$('transferReason').value='';$('transferDue').value='';$('transferUnit').value='';$('transferType').value='execution';$('transferPriority').value='normal';transferPopulateStaff('');renderTransferHistory(r.transfer_history||r.transfers||[]);
 updateDeadlinePreview();
 
 
@@ -3553,7 +3543,7 @@ roleLabel.textContent='Роль';
 
 
 
-for(let [v,l] of Object.entries({admin:'Администратор',manager:'Руководитель',operator:'Оператор',viewer:'Наблюдатель'})){
+for(let [v,l] of Object.entries({admin:'Администратор',manager:'Руководитель',operator:'Оператор',viewer:'Наблюдатель',department_user:'Сотрудник подразделения'})){
 
 
 
@@ -3583,11 +3573,20 @@ sel.append(o)
 
 roleWrap.append(roleLabel,sel);
 
-
-
 grid.append(roleWrap);
 
-
+let departmentWrap=document.createElement('div');
+let departmentLabel=document.createElement('label');
+let departmentSelect=document.createElement('select');
+departmentLabel.textContent='Подразделение сотрудника';
+for(const [code,label] of [['','Выберите подразделение'],['ГУУР','ГУУР'],['СВР','СВР']]){
+ const option=document.createElement('option');option.value=code;option.textContent=label;departmentSelect.append(option);
+}
+departmentSelect.value=['ГУУР','СВР'].includes(u.department_code)?u.department_code:'';
+departmentWrap.append(departmentLabel,departmentSelect);
+departmentWrap.style.display=sel.value==='department_user'?'block':'none';
+sel.addEventListener('change',()=>{departmentWrap.style.display=sel.value==='department_user'?'block':'none'});
+grid.append(departmentWrap);
 
 let actions=document.createElement('div');
 
@@ -3617,7 +3616,12 @@ try{
 
 
 
-await api('/api/v1/admin/users/'+u.id,{method:'PATCH',body:JSON.stringify({username:inputs.username.value,email:inputs.email.value,full_name:inputs.full_name.value,role:sel.value})});
+const payload={username:inputs.username.value,email:inputs.email.value,full_name:inputs.full_name.value,role:sel.value,department_code:null};
+if(sel.value==='department_user'){
+ if(!['ГУУР','СВР'].includes(departmentSelect.value)){$('userMsg').textContent='Для сотрудника подразделения выберите ГУУР или СВР.';return;}
+ payload.department_code=departmentSelect.value;
+}
+await api('/api/v1/admin/users/'+u.id,{method:'PATCH',body:JSON.stringify(payload)});
 
 
 
@@ -3747,23 +3751,14 @@ $('usersList').append(d)
 
 function getNewDepartmentCode(){
  const selected=$('newDepartment').value;
- return selected==='Другое подразделение' ? $('newDepartmentCustom').value.trim() : selected;
+ return ['ГУУР','СВР'].includes(selected) ? selected : '';
 }
 function syncNewDepartmentFields(){
  const enabled=$('newRole').value==='department_user';
  $('newDepartmentWrap').classList.toggle('hidden',!enabled);
- if(!enabled){
-  $('newDepartment').value='';
-  $('newDepartmentCustom').value='';
-  $('newDepartmentCustomWrap').classList.add('hidden');
- }
+ if(!enabled)$('newDepartment').value='';
 }
 $('newRole').addEventListener('change',syncNewDepartmentFields);
-$('newDepartment').addEventListener('change',()=>{
- const custom=$('newDepartment').value==='Другое подразделение';
- $('newDepartmentCustomWrap').classList.toggle('hidden',!custom);
- if(!custom)$('newDepartmentCustom').value='';
-});
 syncNewDepartmentFields();
 
 async function createUser(){
@@ -3772,7 +3767,7 @@ async function createUser(){
 if($('newRole').value==='department_user'){
  const department=getNewDepartmentCode();
  if(!department || department.length>160){
-  $('userMsg').textContent='Выберите подразделение и укажите название, если выбрано «Другое подразделение».';
+  $('userMsg').textContent='Выберите одно из доступных подразделений: ГУУР или СВР.';
   return;
  }
 }
@@ -3905,7 +3900,7 @@ function auditProPrettyDetails(value){
   receiving_unit:'Отдел / управление',response_note:'Ответ получателя',status:'Статус',
   created_by:'Инициатор',created_by_name:'Инициатор'
  };
- const values={new:'Новое',review:'На проверке',referred:'Передано',need_info:'Нужна информация',closed:'Закрыто',low:'Низкий',normal:'Обычный',high:'Высокий',critical:'Критический',pending:'Ожидает подтверждения',accepted:'Принято',rejected:'Отклонено',execution:'Передача на исполнение',assistance:'Запрос содействия',joint:'Совместная работа',information:'Направление информации'};
+ const values={new:'Новое',review:'На проверке',referred:'Передано',need_info:'Нужна информация',closed:'Закрыто',low:'Низкий',normal:'Обычный',high:'Высокий',critical:'Критический',pending:'Ожидает подтверждения',accepted:'Принято',rejected:'Отклонено',completed:'Завершено',execution:'Передача на исполнение',assistance:'Запрос содействия',joint:'Совместная работа',information:'Направление информации'};
  const pretty=v=>{
   if(v===null||v===undefined||v==='')return '—';
   if(typeof v==='object')return JSON.stringify(v,null,2);
@@ -4393,9 +4388,9 @@ setInterval(updateLiveDeadlines,30000);
 $('saveAllChanges').onclick=saveAllChanges;
 $('publishApplicantUpdate').onclick=publishApplicantUpdate;
 $('applicantUpdateType').addEventListener('change',()=>{if($('applicantUpdateType').value==='final'&&!can('manager'))$('applicantUpdateMsg').textContent='Для публикации итогового ответа необходима роль руководителя или администратора.';else $('applicantUpdateMsg').textContent=''});
-$('transferDepartment').addEventListener('change',e=>{transferPopulateStaff(e.target.value);$('transferCustomWrap').classList.toggle('hidden',e.target.value!=='Другое подразделение');if(e.target.value==='Другое подразделение')$('transferStaff').value='';});
+$('transferDepartment').addEventListener('change',e=>transferPopulateStaff(e.target.value));
 $('submitTransfer').onclick=submitTransfer;
-$('clearTransfer').onclick=()=>{$('transferDepartment').value='';$('transferStaff').value='';$('transferDue').value='';$('transferPriority').value='normal';$('transferType').value='execution';$('transferUnit').value='';$('transferCustomDepartment').value='';$('transferCustomWrap').classList.add('hidden');$('transferReason').value='';$('transferMessage').textContent='Форма очищена.';transferPopulateStaff('')};
+$('clearTransfer').onclick=()=>{$('transferDepartment').value='';$('transferStaff').value='';$('transferDue').value='';$('transferPriority').value='normal';$('transferType').value='execution';$('transferUnit').value='';$('transferReason').value='';$('transferMessage').textContent='Форма очищена.';transferPopulateStaff('')};
 
 $('addStaff').onclick=addStaff;
 

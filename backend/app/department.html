@@ -3,220 +3,177 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#173b68">
-<title>Кабинет подразделения — ИШЕНИМ</title>
+<meta name="theme-color" content="#0a1728">
+<title>Рабочее пространство подразделения — ИШЕНИМ</title>
 <style>
-:root{font-family:Inter,system-ui,Arial,sans-serif;color:#172033;background:#f3f6fb;font-synthesis:none}
-*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}
-.wrap{max-width:1100px;margin:32px auto;padding:0 16px}
-.card{background:#fff;border:1px solid #e1e7f0;border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 5px 22px #15233b0a}
-h1{margin:0 0 8px;font-size:25px}h2{margin:0 0 12px;font-size:21px}h3{margin:22px 0 9px;font-size:16px}
-.muted{color:#68758a}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-input,select,textarea{padding:11px 13px;border:1px solid #ccd5e2;border-radius:10px;width:100%;background:#fff;color:#172033}
-textarea{resize:vertical;min-height:100px;line-height:1.5}
-button{cursor:pointer;background:#173b68;color:#fff;border:0;border-radius:10px;padding:11px 15px;font-weight:650}
-button:disabled{opacity:.55;cursor:not-allowed}button.secondary{background:#eaf0f8;color:#183454}button.danger{background:#9e3030}
-.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.row button{width:auto}.hidden{display:none!important}
-.item{border:1px solid #e1e7f0;border-radius:13px;padding:16px;margin:12px 0;background:#fff}
-.tag{display:inline-block;padding:5px 10px;border-radius:20px;background:#edf3fb;font-size:12px;margin:3px;color:#183454}
-.tag.pending{background:#fff4d8;color:#805400}.tag.accepted{background:#e4f6eb;color:#176a43}.tag.rejected{background:#fde9e9;color:#9e3030}.tag.completed{background:#e7edff;color:#304b91}
-.desc{white-space:pre-wrap;line-height:1.6;margin:12px 0;overflow-wrap:anywhere}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.error{color:#a32727}.success{color:#176a43}.empty{padding:20px 8px;text-align:center}
-.meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.actions{margin-top:14px}
-#actionMsg,#loginMsg{white-space:pre-wrap;margin-top:10px}
-.attach{padding:9px 11px;background:#f5f7fb;border-radius:9px;margin:6px 0;overflow-wrap:anywhere}
-.attachments-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:12px 0}
-.attachment-card{border:1px solid #dce5f0;border-radius:13px;overflow:hidden;background:#fff;min-width:0}
-.attachment-preview{height:150px;background:#f1f5fa;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.attachment-preview img{width:100%;height:100%;object-fit:cover;cursor:zoom-in}
-.attachment-icon{font-size:42px;color:#63758e}.attachment-info{padding:10px}
-.attachment-name{font-weight:650;overflow-wrap:anywhere;font-size:13px}
-.attachment-meta{font-size:12px;color:#68758a;margin:5px 0}
-.attachment-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
-.attachment-actions button{font-size:12px;padding:8px 10px}
-.upload-box{border:1px dashed #9aadc5;border-radius:14px;padding:16px;background:#f7faff;margin:12px 0}
-.upload-box input{margin:8px 0}.upload-progress{height:7px;background:#e2eaf4;border-radius:9px;overflow:hidden;margin-top:9px}
-.upload-progress>span{display:block;height:100%;width:0;background:#2674bd;transition:width .2s}
-.lightbox{position:fixed;inset:0;background:#071426ef;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px}
-.lightbox img{max-width:95vw;max-height:90vh;object-fit:contain}.lightbox button{position:absolute;top:18px;right:18px}
-.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-
-@media(max-width:600px){.wrap{margin:12px auto;padding:0 10px}.card{padding:15px;border-radius:13px}.item{padding:13px}h1{font-size:21px}.row>*{flex:1}.row select{width:100%!important}.row button{width:100%}.top .row{width:100%}}
+:root{color-scheme:dark;--bg:#071321;--surface:#0e2035;--surface2:#122943;--line:#203b59;--ink:#edf5ff;--muted:#9bb0c8;--accent:#46b5ff;--accent2:#1678bd;--green:#34c78a;--amber:#f3b84e;--red:#ff6676;--shadow:0 18px 48px #0003;font-family:Inter,"Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 75% -20%,#16436a 0,transparent 45%),var(--bg);color:var(--ink)}button,input,select,textarea{font:inherit}button{border:0;border-radius:10px;padding:10px 14px;background:linear-gradient(135deg,#1685ce,#1763a4);color:#fff;font-weight:700;cursor:pointer;transition:transform .15s,filter .15s}button:hover{filter:brightness(1.09);transform:translateY(-1px)}button:disabled{opacity:.5;cursor:not-allowed;transform:none}button.secondary{background:#1a3552;color:#dcecff;border:1px solid #31516f}button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}button.danger{background:#8f2f40;color:#fff}button.success{background:#126b54;color:#eafff6}input,select,textarea{width:100%;padding:11px 12px;color:var(--ink);background:#091a2d;border:1px solid #2a4868;border-radius:10px;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px #46b5ff22}textarea{min-height:90px;resize:vertical;line-height:1.5}label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}.muted{color:var(--muted)}.small{font-size:12px}.hidden{display:none!important}.wrap{max-width:1600px;margin:0 auto;padding:24px 26px 50px}.surface{background:linear-gradient(145deg,#10243a,#0d1d30);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px}.login{width:min(460px,100%);padding:30px}.brandmark{display:inline-flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.08em;font-size:18px}.brand-icon{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#55c4ff,#1268ae);display:grid;place-items:center;color:#03172a;font-size:20px;box-shadow:0 8px 22px #1685ce45}.login h1{font-size:25px;margin:23px 0 8px}.login p{line-height:1.55}.login-grid{display:grid;gap:13px;margin-top:22px}.login-grid button{width:100%;padding:13px}.error{color:#ff8c98}.good{color:#65e0ac}.hint{font-size:11px;color:var(--muted);line-height:1.5;margin-top:14px}
+.header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:19px 21px;margin-bottom:16px}.header-left{display:flex;align-items:center;gap:14px;min-width:0}.header h1{font-size:21px;margin:0 0 4px}.header-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dept-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid #2a587d;background:#0e304c;color:#9edcff;border-radius:999px;padding:7px 11px;font-size:12px;font-weight:800}.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px #34c78a20}
+.hero{padding:22px 24px;margin-bottom:16px;background:linear-gradient(115deg,#102b47,#12558a 70%,#1471a9);border:1px solid #2d6a95;border-radius:18px;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:260px;height:260px;border:1px solid #ffffff20;border-radius:50%;right:-55px;top:-130px;box-shadow:0 0 0 28px #ffffff08,0 0 0 60px #ffffff06}.hero h2{font-size:22px;margin:0 0 7px;position:relative;z-index:1}.hero p{max-width:760px;margin:0;color:#d4e9fa;line-height:1.5;position:relative;z-index:1}.hero-row{display:flex;align-items:center;justify-content:space-between;gap:15px;position:relative;z-index:1;flex-wrap:wrap}.hero-actions{display:flex;gap:8px;flex-wrap:wrap}.hero-actions button{background:#eff8ff;color:#0c3557}.hero-actions button.secondary{background:#ffffff18;color:#fff;border:1px solid #ffffff40}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:11px;margin:15px 0 17px}.kpi{padding:15px 16px;min-width:0;cursor:pointer;transition:.15s}.kpi:hover{border-color:#4384b4;transform:translateY(-2px)}.kpi-label{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}.kpi-value{font-size:29px;font-weight:850;letter-spacing:-1px;margin-top:9px}.kpi-note{font-size:10px;color:var(--muted);margin-top:3px}.kpi-icon{font-size:15px;color:#83d2ff}
+.main-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(290px,.7fr);gap:15px;align-items:start}.panel{padding:18px;margin-bottom:15px;min-width:0}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:13px}.panel-head h2,.panel-head h3{margin:0;font-size:16px}.filterbar{display:grid;grid-template-columns:minmax(180px,1fr) 160px 150px auto auto;gap:8px;margin:12px 0}.filterbar input,.filterbar select{min-width:0}.checkline{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;white-space:nowrap}.checkline input{width:auto;accent-color:var(--accent)}.list-summary{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:11px;margin:10px 0}.transfer-list{display:grid;gap:10px}.transfer-card{padding:15px;border:1px solid #233f5d;background:linear-gradient(145deg,#10243a,#0b1c2e);border-radius:14px;cursor:pointer;transition:.15s}.transfer-card:hover,.transfer-card.selected{border-color:#3a95ce;box-shadow:0 0 0 2px #46b5ff13}.transfer-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.case-code{font-size:15px;font-weight:850;color:#8bd4ff;letter-spacing:.02em}.status{display:inline-flex;align-items:center;border-radius:99px;padding:5px 9px;font-size:10px;font-weight:850;white-space:nowrap}.status.pending{background:#493719;color:#ffd27a}.status.accepted{background:#123b2e;color:#8de4b9}.status.rejected{background:#4a2026;color:#ffabb3}.status.completed{background:#17385c;color:#9fd3ff}.transfer-meta{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0;color:var(--muted);font-size:11px}.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;background:#142e49;border:1px solid #254866;border-radius:8px;color:#c2d9ee;font-size:10px}.chip.high,.chip.critical{background:#482d1b;border-color:#684622;color:#ffd18b}.chip.low{color:#9fb8ce}.chip.overdue{background:#4b2028;border-color:#753341;color:#ffabb3}.transfer-excerpt{font-size:12px;color:#d6e4f2;line-height:1.5;margin:8px 0 10px;overflow-wrap:anywhere}.transfer-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.transfer-foot small{color:var(--muted);font-size:10px}.empty{padding:28px 14px;text-align:center;border:1px dashed #31516f;border-radius:13px;color:var(--muted);line-height:1.5}.load-more{width:100%;margin-top:12px}
+.alerts{display:grid;gap:9px}.alert{display:flex;gap:10px;padding:11px;border:1px solid var(--line);border-radius:12px;background:#0a1b2e}.alert-mark{width:8px;height:8px;flex:none;border-radius:50%;margin-top:5px;background:var(--accent)}.alert.warning .alert-mark{background:var(--amber)}.alert.urgent .alert-mark{background:var(--red)}.alert b{font-size:12px}.alert p{font-size:11px;color:var(--muted);line-height:1.45;margin:3px 0 0}.tips{font-size:11px;color:var(--muted);line-height:1.65;padding-left:17px;margin:0}.tips li{margin:5px 0}
+.detail{margin-top:4px}.detail-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}.detail-top h2{margin:0;font-size:20px;color:#9edcff}.detail-sub{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}.detail-section{padding-top:14px;margin-top:14px;border-top:1px solid var(--line)}.detail-section h3{margin:0 0 10px;font-size:14px}.description{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;background:#091a2c;border:1px solid #1d3955;padding:13px;border-radius:12px;font-size:13px}.two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.field-card{padding:11px;background:#0a1b2d;border:1px solid #203b58;border-radius:11px;min-width:0}.field-card small{display:block;color:var(--muted);font-size:10px;margin-bottom:5px}.field-card b{font-size:12px;overflow-wrap:anywhere}.action-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.action-row button{font-size:12px}.assignment-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.timeline{display:grid;gap:8px}.timeline-item{padding:10px 12px;border-left:3px solid #267fb5;background:#0a1b2d;border-radius:0 10px 10px 0}.timeline-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.timeline-head b{font-size:11px}.timeline-head time{font-size:10px;color:var(--muted)}.timeline-item p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;color:#cbdced;line-height:1.5;margin:6px 0 0}.note-form,.message-form{display:grid;gap:8px;margin-top:10px}.message-list{display:flex;flex-direction:column;gap:9px;max-height:330px;overflow:auto;padding:4px 2px}.message{max-width:90%;padding:10px 12px;border-radius:12px;border:1px solid #24425f;background:#102943}.message.applicant{align-self:flex-start;border-top-left-radius:3px}.message.staff{align-self:flex-end;background:#123b58;border-color:#28658e;border-top-right-radius:3px}.message-head{display:flex;justify-content:space-between;gap:12px;color:#93aec7;font-size:10px;margin-bottom:5px}.message-body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.5}.attachment-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:9px}.attachment{border:1px solid #24425f;background:#0a1b2d;border-radius:12px;overflow:hidden;min-width:0}.attachment-preview{height:115px;display:grid;place-items:center;background:#081827;color:#8cb0cc;font-size:35px;overflow:hidden}.attachment-preview img{width:100%;height:100%;object-fit:contain;cursor:zoom-in}.attachment-body{padding:9px}.attachment-name{font-size:11px;font-weight:700;overflow-wrap:anywhere;min-height:30px}.attachment-meta{font-size:10px;color:var(--muted);margin:5px 0}.attachment-actions{display:flex;gap:5px}.attachment-actions button{padding:6px 8px;font-size:10px;flex:1}.uploadbox{border:1px dashed #315a7b;border-radius:12px;padding:12px;background:#0a1b2d;margin-top:10px}.progress{height:6px;background:#1a3450;border-radius:99px;overflow:hidden;margin-top:9px}.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#1685ce,#57d0ff);transition:width .2s}.notice{padding:10px 12px;border:1px solid #274b6b;background:#0b243b;border-radius:10px;color:#aac4dd;font-size:11px;line-height:1.5;margin-top:10px}.toast{position:fixed;right:20px;bottom:20px;z-index:1000;max-width:min(420px,calc(100vw - 36px));padding:12px 15px;border-radius:12px;background:#153652;border:1px solid #3576a1;color:#eff8ff;box-shadow:var(--shadow);opacity:0;transform:translateY(8px);pointer-events:none;transition:.2s}.toast.show{opacity:1;transform:translateY(0)}.lightbox{position:fixed;inset:0;background:#020811ed;z-index:2000;display:grid;place-items:center;padding:20px}.lightbox img{max-width:95vw;max-height:90vh;object-fit:contain}.lightbox button{position:absolute;top:15px;right:15px}.footer{margin-top:16px;text-align:center;color:#66829e;font-size:10px}
+@media(max-width:1150px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.main-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.wrap{padding:12px 10px 32px}.header{padding:14px;align-items:flex-start}.header h1{font-size:17px}.header-actions{gap:6px}.header-actions button{padding:8px 10px;font-size:11px}.hero{padding:17px}.hero h2{font-size:19px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi{padding:12px}.kpi-value{font-size:25px}.filterbar{grid-template-columns:1fr 1fr}.filterbar input:first-child{grid-column:1/-1}.filterbar .search-btn{grid-column:1/-1}.panel{padding:13px}.two-col{grid-template-columns:1fr 1fr}.assignment-row{grid-template-columns:1fr}.transfer-card{padding:12px}.message{max-width:97%}}
+@media(max-width:420px){.header-left{align-items:flex-start}.brand-icon{width:35px;height:35px}.dept-pill{font-size:10px}.two-col{grid-template-columns:1fr}.hero-actions{width:100%}.hero-actions button{flex:1}}
 </style>
 </head>
 <body>
-<main class="wrap">
-<section class="card">
- <div class="top">
-  <div><h1>Кабинет принимающего подразделения</h1><div class="muted">ИШЕНИМ · доступ только к передачам вашего подразделения</div></div>
-  <button id="logout" class="secondary hidden" style="width:auto">Выйти</button>
- </div>
-</section>
-
-<section id="login" class="card">
- <h2>Вход сотрудника</h2>
- <p class="muted">Войдите под учётной записью, закреплённой за вашим подразделением. Доступ к передачам дополнительно проверяется сервером.</p>
- <div class="grid">
-  <input id="username" placeholder="Логин" autocomplete="username">
-  <input id="password" type="password" placeholder="Пароль" autocomplete="current-password">
- </div>
- <p><button id="loginBtn">Войти</button></p><div id="loginMsg" class="muted" role="status" aria-live="polite"></div>
-</section>
-
-<section id="app" class="hidden">
- <section class="card">
-  <div class="top">
-   <div><b id="deptName">Подразделение</b><div class="muted" id="userName"></div></div>
-   <div class="row">
-    <select id="filter" aria-label="Фильтр передач" style="width:auto">
-     <option value="">Все передачи</option><option value="pending">Ожидают приёма</option>
-     <option value="accepted">Приняты</option><option value="rejected">Отклонены</option><option value="completed">Завершены</option>
-    </select>
-    <button id="refresh" style="width:auto">Обновить</button>
-   </div>
-  </div>
-  <div id="list" aria-live="polite"></div>
+<div id="loginView" class="login-wrap">
+ <section class="surface login">
+  <div class="brandmark"><span class="brand-icon">И</span><span>ИШЕНИМ</span></div>
+  <h1>Рабочее пространство подразделения</h1>
+  <p class="muted">Защищённый доступ к передачам, закреплённым за вашим подразделением — ГУУР или СВР.</p>
+  <form id="loginForm" class="login-grid">
+   <div><label for="username">Логин или email</label><input id="username" name="username" autocomplete="username" required></div>
+   <div><label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+   <button id="loginBtn" type="submit">Войти в кабинет</button>
+  </form>
+  <div id="loginMsg" class="small" role="status" aria-live="polite"></div>
+  <p class="hint">Доступ предоставляется администратором. Данные других подразделений недоступны. При проблемах со входом обратитесь к системному администратору.</p>
  </section>
- <section id="detail" class="card hidden"></section>
-</section>
-</main>
-
+</div>
+<div id="appView" class="hidden">
+ <main class="wrap">
+  <header class="surface header">
+   <div class="header-left"><span class="brand-icon">И</span><div><h1>Рабочее пространство ИШЕНИМ</h1><div class="muted small" id="identityLine">Панель подразделения</div></div></div>
+   <div class="header-actions"><span class="dept-pill"><span class="live-dot"></span><span id="deptName">Подразделение</span></span><button id="refreshBtn" class="secondary" type="button">↻ Обновить</button><button id="logoutBtn" class="ghost" type="button">Выйти</button></div>
+  </header>
+  <section class="hero">
+   <div class="hero-row"><div><h2 id="welcomeTitle">Добро пожаловать</h2><p>Единое рабочее место для обработки входящих передач: контроль сроков, назначение ответственных, внутренняя фиксация действий и связь с заявителем.</p></div><div class="hero-actions"><button type="button" class="secondary" id="showOverdueBtn">Просроченные</button><button type="button" id="showPendingBtn">Новые передачи</button></div></div>
+  </section>
+  <section class="kpis" aria-label="Показатели подразделения">
+   <article class="surface kpi" data-kpi=""><div class="kpi-label"><span>Всего передач</span><span class="kpi-icon">▦</span></div><div class="kpi-value" id="kpiTotal">—</div><div class="kpi-note">Все активные и завершённые</div></article>
+   <article class="surface kpi" data-kpi="pending"><div class="kpi-label"><span>Ожидают приёма</span><span class="kpi-icon">◷</span></div><div class="kpi-value" id="kpiPending">—</div><div class="kpi-note">Требуют решения подразделения</div></article>
+   <article class="surface kpi" data-kpi="accepted"><div class="kpi-label"><span>В работе</span><span class="kpi-icon">⚙</span></div><div class="kpi-value" id="kpiAccepted">—</div><div class="kpi-note">Приняты к обработке</div></article>
+   <article class="surface kpi" data-kpi="completed"><div class="kpi-label"><span>Завершены</span><span class="kpi-icon">✓</span></div><div class="kpi-value" id="kpiCompleted">—</div><div class="kpi-note">Обработка завершена</div></article>
+   <article class="surface kpi" data-kpi="overdue"><div class="kpi-label"><span>Просрочены</span><span class="kpi-icon">!</span></div><div class="kpi-value" id="kpiOverdue">—</div><div class="kpi-note">Нужен контроль срока</div></article>
+   <article class="surface kpi" data-kpi="unread"><div class="kpi-label"><span>Новые сообщения</span><span class="kpi-icon">✉</span></div><div class="kpi-value" id="kpiUnread">—</div><div class="kpi-note">Непрочитанные сообщения заявителей</div></article>
+  </section>
+  <div class="main-grid">
+   <section class="surface panel">
+    <div class="panel-head"><div><h2>Реестр входящих передач</h2><div class="muted small" id="listCount">Загрузка данных…</div></div><button id="resetFiltersBtn" type="button" class="ghost">Сбросить</button></div>
+    <div class="filterbar">
+     <input id="searchInput" type="search" placeholder="Поиск: номер, категория, район, текст…" aria-label="Поиск">
+     <select id="statusFilter" aria-label="Статус"><option value="">Все статусы</option><option value="pending">Ожидает приёма</option><option value="accepted">В работе</option><option value="rejected">Отклонена</option><option value="completed">Завершена</option></select>
+     <select id="priorityFilter" aria-label="Приоритет"><option value="">Любой приоритет</option><option value="critical">Критический</option><option value="high">Высокий</option><option value="normal">Обычный</option><option value="low">Низкий</option></select>
+     <label class="checkline"><input id="overdueFilter" type="checkbox"> Только просроченные</label>
+     <button id="searchBtn" class="search-btn" type="button">Найти</button>
+    </div>
+    <div class="list-summary"><span id="resultsText">Передачи подразделения</span><span id="updatedAt">—</span></div>
+    <div id="transferList" class="transfer-list" aria-live="polite"><div class="empty">Загружаем передачи…</div></div>
+    <button id="loadMoreBtn" class="secondary load-more hidden" type="button">Показать ещё</button>
+   </section>
+   <aside>
+    <section class="surface panel">
+     <div class="panel-head"><h3>Контроль внимания</h3><span class="muted small">Сводка</span></div>
+     <div id="alerts" class="alerts"><div class="empty">Формируем сводку…</div></div>
+    </section>
+    <section class="surface panel">
+     <div class="panel-head"><h3>Порядок обработки</h3></div>
+     <ol class="tips"><li>Проверьте основание передачи и приложенные материалы.</li><li>Подтвердите приём либо укажите мотивированную причину отклонения.</li><li>Назначьте ответственного сотрудника своего подразделения.</li><li>Фиксируйте внутренние заметки и своевременно отвечайте заявителю.</li><li>После завершения укажите итог обработки — запись останется в истории.</li></ol>
+     <div class="notice">Переписка и внутренние заметки доступны только в рамках полномочий учётной записи подразделения. Не включайте в публичные ответы служебную информацию.</div>
+    </section>
+   </aside>
+  </div>
+  <section id="detailPanel" class="surface panel detail hidden" aria-live="polite"></section>
+  <div class="footer">ИШЕНИМ · защищённое рабочее пространство · доступ разграничивается сервером</div>
+ </main>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script>
 'use strict';
-const API=(window.ELDIK_API_BASE||location.origin).replace(/\/$/,'');
-const DEPT_LABELS={'СОБ':'СОБ','ГУУР':'ГУУР','СВР':'СВР','Академия МВД КР':'Академия МВД КР'};
-const STATUS_LABELS={pending:'Ожидает приёма',accepted:'Принята',rejected:'Отклонена',completed:'Завершена'};
-let token=localStorage.getItem('eldik_dept_token')||'',current=null;
+const API=(window.ISHENIM_API_BASE||window.ELDIK_API_BASE||location.origin).replace(/\/$/,'');
+const TOKEN_KEY='ishenim_dept_token';
+let token=localStorage.getItem(TOKEN_KEY)||localStorage.getItem('eldik_dept_token')||'';
+let me=null,staff=[],currentId=null,currentDetail=null,offset=0,totalItems=0,loadingList=false,searchTimer=null;
+const PAGE_SIZE=50,blobUrls=new Map();
 const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function statusTag(status){const s=String(status||'');return `<span class="tag ${esc(s)}">${esc(STATUS_LABELS[s]||s||'Статус не указан')}</span>`}
-async function api(path,opt={}){
- const headers={'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(opt.headers||{})};
- const r=await fetch(API+path,{...opt,headers});
- let d={};try{d=await r.json()}catch{}
- if(!r.ok){if(r.status===401){token='';localStorage.removeItem('eldik_dept_token')}throw Error(d.detail||('Ошибка запроса '+r.status))}
- return d;
+const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const STATUS={pending:'Ожидает приёма',accepted:'В работе',rejected:'Отклонена',completed:'Завершена'};
+const PRIORITY={low:'Низкий',normal:'Обычный',high:'Высокий',critical:'Критический'};
+function toast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),3500)}
+function setLoginMessage(message,kind='error'){$('loginMsg').textContent=message;$('loginMsg').className='small '+(kind==='success'?'good':kind==='muted'?'muted':'error')}
+function date(value){if(!value)return 'Не указан';const d=new Date(value);if(Number.isNaN(d.getTime()))return String(value);return new Intl.DateTimeFormat('ru-RU',{dateStyle:'medium',timeStyle:'short'}).format(d)}
+function bytes(value){let n=Number(value||0);if(!n)return 'Размер не указан';const u=['Б','КБ','МБ','ГБ'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return `${n.toFixed(i?1:0)} ${u[i]}`}
+function statusPill(value){const key=String(value||'');return `<span class="status ${esc(key)}">${esc(STATUS[key]||key||'Статус не указан')}</span>`}
+function priorityChip(value){const key=String(value||'normal');return `<span class="chip ${esc(key)}">Приоритет: ${esc(PRIORITY[key]||key)}</span>`}
+async function api(path,options={}){
+ const headers={...(token?{Authorization:'Bearer '+token}:{}) ,...(options.headers||{})};
+ if(options.body!==undefined && !(options.body instanceof FormData) && !headers['Content-Type'])headers['Content-Type']='application/json';
+ const response=await fetch(API+path,{...options,headers,cache:'no-store'});
+ let data={};try{data=await response.json()}catch{}
+ if(!response.ok){if(response.status===401){token='';localStorage.removeItem(TOKEN_KEY);localStorage.removeItem('eldik_dept_token');showLogin()}throw new Error(data.detail||`Ошибка запроса: ${response.status}`)}
+ return data;
 }
-function showLoginError(message,kind='error'){$('loginMsg').textContent=message;$('loginMsg').className=kind}
-async function login(){
- const btn=$('loginBtn');btn.disabled=true;showLoginError('Проверяем данные…','muted');
- try{
-  const d=await api('/api/v1/auth/login',{method:'POST',body:JSON.stringify({username:$('username').value.trim(),password:$('password').value})});
-  if(!d.user||d.user.role!=='department_user')throw Error('Эта страница предназначена только для учётных записей подразделений.');
-  token=d.access_token;localStorage.setItem('eldik_dept_token',token);await init();
- }catch(e){showLoginError(e.message)}
- finally{btn.disabled=false}
+function showLogin(){ $('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('password').value='';$('username').focus() }
+function showApp(){ $('loginView').classList.add('hidden');$('appView').classList.remove('hidden') }
+async function login(event){event?.preventDefault();const button=$('loginBtn');button.disabled=true;setLoginMessage('Проверяем учётную запись…','muted');try{
+ const data=await api('/api/v1/auth/login',{method:'POST',body:JSON.stringify({username:$('username').value.trim(),password:$('password').value})});
+ if(!data.user||data.user.role!=='department_user')throw new Error('Эта страница предназначена только для учётных записей ГУУР и СВР.');
+ token=data.access_token;localStorage.setItem(TOKEN_KEY,token);localStorage.removeItem('eldik_dept_token');await init();
+ }catch(error){setLoginMessage(error.message)}finally{button.disabled=false}}
+async function init(){try{
+ const user=await api('/api/v1/department/me');
+ if(user.role!=='department_user'||!['ГУУР','СВР'].includes(user.department))throw new Error('Для учётной записи не закреплено разрешённое подразделение ГУУР или СВР. Обратитесь к администратору.');
+ me=user;$('deptName').textContent=user.department_label||user.department;$('identityLine').textContent=[user.full_name,user.username].filter(Boolean).join(' · ');$('welcomeTitle').textContent=`Кабинет ${user.department_label||user.department}`;
+ showApp();await refreshAll();
+ }catch(error){token='';localStorage.removeItem(TOKEN_KEY);localStorage.removeItem('eldik_dept_token');showLogin();setLoginMessage(error.message)}}
+async function refreshAll(){await Promise.allSettled([loadDashboard(),loadStaff(),loadList(true)]);$('updatedAt').textContent='Обновлено: '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}
+async function loadDashboard(){try{const d=await api('/api/v1/department/dashboard');$('kpiTotal').textContent=d.total??0;$('kpiPending').textContent=d.pending??0;$('kpiAccepted').textContent=d.accepted??0;$('kpiCompleted').textContent=d.completed??0;$('kpiOverdue').textContent=d.overdue??0;$('kpiUnread').textContent=d.unread_messages??0;renderAlerts(d)}catch(error){$('alerts').innerHTML=`<div class="empty error">${esc(error.message)}</div>`}}
+function renderAlerts(d){const alerts=[];if(Number(d.overdue)>0)alerts.push({type:'urgent',title:`Просрочено передач: ${d.overdue}`,text:'Проверьте сроки и обновите ход обработки.'});if(Number(d.due_soon)>0)alerts.push({type:'warning',title:`Скоро истекает срок: ${d.due_soon}`,text:'До установленного срока осталось не более 48 часов.'});if(Number(d.urgent)>0)alerts.push({type:'urgent',title:`Высокий или критический приоритет: ${d.urgent}`,text:'Убедитесь, что по таким передачам назначен ответственный.'});if(Number(d.unread_messages)>0)alerts.push({type:'info',title:`Непрочитанные сообщения: ${d.unread_messages}`,text:'Откройте соответствующие передачи и проверьте переписку.'});if(!alerts.length)alerts.push({type:'info',title:'Критических напоминаний нет',text:'Сроки и входящие сообщения под контролем.'});$('alerts').innerHTML=alerts.map(a=>`<div class="alert ${a.type}"><span class="alert-mark"></span><div><b>${esc(a.title)}</b><p>${esc(a.text)}</p></div></div>`).join('')}
+async function loadStaff(){try{staff=await api('/api/v1/department/staff');if(!Array.isArray(staff))staff=[]}catch(error){staff=[];toast('Не удалось загрузить список сотрудников: '+error.message)}}
+function filterParams(){const p=new URLSearchParams();const status=$('statusFilter').value,priority=$('priorityFilter').value,search=$('searchInput').value.trim(),overdue=$('overdueFilter').checked;if(status)p.set('status',status);if(priority)p.set('priority',priority);if(search)p.set('search',search);if(overdue)p.set('overdue','true');p.set('limit',PAGE_SIZE);p.set('offset',offset);return p.toString()}
+async function loadList(reset=false){if(loadingList)return;if(reset){offset=0;$('transferList').innerHTML='<div class="empty">Загружаем передачи…</div>'}loadingList=true;$('searchBtn').disabled=true;try{
+ const data=await api('/api/v1/department/transfers?'+filterParams());const items=Array.isArray(data.items)?data.items:[];totalItems=Number(data.total||0);if(reset)$('transferList').innerHTML='';if(reset&&!items.length)$('transferList').innerHTML='<div class="empty">По выбранным условиям передач не найдено.</div>';else items.forEach(renderTransferCard);
+ offset+=items.length;$('listCount').textContent=`Найдено передач: ${totalItems}`;$('resultsText').textContent=`Показано ${Math.min(offset,totalItems)} из ${totalItems}`;$('loadMoreBtn').classList.toggle('hidden',offset>=totalItems||items.length===0);
+ }catch(error){$('transferList').innerHTML=`<div class="empty error">Не удалось загрузить список: ${esc(error.message)}</div>`;$('listCount').textContent='Ошибка загрузки'}finally{loadingList=false;$('searchBtn').disabled=false}}
+function renderTransferCard(item){const t=item.transfer||{},r=item.report||{};const el=document.createElement('article');el.className='transfer-card'+(currentId===t.id?' selected':'');const due=t.deadline||t.due_at;const overdue=Boolean(t.is_overdue);const assignee=t.recipient_person||'Не назначен';const area=[r.region,r.district].filter(Boolean).join(' · ');el.innerHTML=`<div class="transfer-top"><div class="case-code">${esc(r.public_code||'Передача')}</div>${statusPill(t.status)}</div><div class="transfer-meta"><span class="chip">${esc(r.category||'Категория не указана')}</span>${area?`<span class="chip">⌖ ${esc(area)}</span>`:''}${priorityChip(t.priority)}${overdue?'<span class="chip overdue">Срок просрочен</span>':''}</div><p class="transfer-excerpt">${esc((r.description||'Описание отсутствует').slice(0,230))}${(r.description||'').length>230?'…':''}</p><div class="transfer-foot"><small>Ответственный: ${esc(assignee)} · Срок: ${esc(date(due))}</small><small>${esc(date(t.created_at))}</small></div>`;el.addEventListener('click',()=>openTransfer(t.id));$('transferList').append(el)}
+function setFilter({status='',overdue=false}={}){$('statusFilter').value=status;$('overdueFilter').checked=overdue;$('priorityFilter').value='';loadList(true)}
+function releaseBlobUrls(){for(const url of blobUrls.values())URL.revokeObjectURL(url);blobUrls.clear()}
+async function openTransfer(id){currentId=id;$('detailPanel').classList.remove('hidden');$('detailPanel').innerHTML='<div class="empty">Открываем карточку передачи…</div>';$('detailPanel').scrollIntoView({behavior:'smooth',block:'start'});try{
+ const detail=await api('/api/v1/department/transfers/'+encodeURIComponent(id));currentDetail=detail;
+ try{const chat=await api('/api/v1/department/transfers/'+encodeURIComponent(id)+'/messages');detail.messages=chat.messages||[]}catch{}
+ renderDetail(detail);
+ }catch(error){$('detailPanel').innerHTML=`<div class="empty error">${esc(error.message)}</div>`}}
+function renderTimeline(notes){if(!notes?.length)return '<div class="empty">Внутренних заметок пока нет.</div>';return `<div class="timeline">${notes.map(n=>`<article class="timeline-item"><div class="timeline-head"><b>${esc(n.author||'Сотрудник подразделения')}</b><time>${esc(date(n.created_at))}</time></div><p>${esc(n.body||'')}</p></article>`).join('')}</div>`}
+function renderMessages(messages){if(!messages?.length)return '<div class="empty">Сообщений пока нет. Переписка появится после первого сообщения заявителя или сотрудника.</div>';return `<div class="message-list" id="messageList">${messages.map(m=>`<article class="message ${m.sender_type==='staff'?'staff':'applicant'}"><div class="message-head"><span>${esc(m.sender_type==='staff'?(m.author||'Сотрудник'):'Заявитель')}</span><time>${esc(date(m.created_at))}</time></div><div class="message-body">${esc(m.message||'')}</div></article>`).join('')}</div>`}
+function attachmentCard(a){const id=esc(a.id),type=String(a.content_type||'').toLowerCase(),img=Boolean(a.is_image)||type.startsWith('image/');const icon=type.includes('pdf')?'📕':type.includes('word')||type.includes('officedocument')?'📘':type.startsWith('video/')?'🎬':'📎';return `<article class="attachment"><div class="attachment-preview">${img?`<img alt="${esc(a.name||'Изображение')}" data-preview-id="${id}">`:icon}</div><div class="attachment-body"><div class="attachment-name">${esc(a.name||'Файл')}</div><div class="attachment-meta">${esc(type||'Файл')} · ${bytes(a.size)}</div><div class="attachment-actions"><button class="secondary" type="button" data-open-file="${id}">Открыть</button><button class="ghost" type="button" data-download-file="${id}">Скачать</button></div></div></article>`}
+function renderDetail(d){releaseBlobUrls();const t=d.transfer||{},r=d.report||{},attachments=d.attachments||[],notes=d.notes||[],messages=d.messages||[],canManage=t.status==='pending',canWork=['accepted','completed'].includes(t.status);const staffOptions=[`<option value="">Не назначен</option>`,...staff.map(s=>`<option value="${esc(s.id)}" ${s.id===t.recipient_staff_id?'selected':''}>${esc(s.full_name)}${s.position?' — '+esc(s.position):''}</option>`)].join('');
+ $('detailPanel').innerHTML=`<div class="panel-head"><div><div class="muted small">КАРТОЧКА ПЕРЕДАЧИ</div><div class="detail-top"><h2>${esc(r.public_code||'Передача')}</h2>${statusPill(t.status)}</div></div><button class="ghost" id="closeDetailBtn" type="button">Закрыть ✕</button></div>
+ <div class="detail-sub"><span class="chip">${esc(r.category||'Категория не указана')}</span><span class="chip">${esc([r.region,r.district].filter(Boolean).join(' · ')||'Регион не указан')}</span>${priorityChip(t.priority)}${t.is_overdue?'<span class="chip overdue">Просрочено</span>':''}</div>
+ <div class="two-col"><div class="field-card"><small>Получено подразделением</small><b>${esc(date(t.created_at))}</b></div><div class="field-card"><small>Срок исполнения</small><b>${esc(date(t.deadline||t.due_at))}</b></div><div class="field-card"><small>Внутренний отдел / получатель</small><b>${esc(t.receiving_unit||'Не указан')}</b></div><div class="field-card"><small>Сотрудник, указанный при передаче</small><b>${esc(t.recipient_person||'Не указан')}</b></div></div>
+ <div class="detail-section"><h3>Описание обращения</h3><div class="description">${esc(r.description||'Описание отсутствует')}</div></div>
+ <div class="detail-section"><h3>Основание и причина передачи</h3><div class="two-col"><div class="field-card"><small>Правовое основание</small><b style="white-space:pre-wrap">${esc(t.legal_basis||'Не указано')}</b></div><div class="field-card"><small>Причина передачи</small><b style="white-space:pre-wrap">${esc(t.reason||'Не указана')}</b></div></div></div>
+ <div class="detail-section"><h3>Обработка передачи</h3>${canManage?`<div class="notice">Передача ожидает решения. Подтвердите получение или отклоните её с указанием причины.</div><div class="action-row"><button id="acceptBtn" type="button">✓ Подтвердить получение</button><button id="rejectBtn" class="danger" type="button">Отклонить передачу</button></div>`:''}${t.status==='accepted'?`<div class="notice">Передача принята. После выполнения работы укажите итог и завершите обработку.</div><label for="completionComment">Итог обработки (не менее 5 символов)</label><textarea id="completionComment" maxlength="3000" placeholder="Кратко зафиксируйте результат рассмотрения…"></textarea><div class="action-row"><button id="completeBtn" class="success" type="button">Завершить обработку</button></div>`:''}${t.status==='rejected'?`<div class="notice">Причина отклонения: ${esc(t.last_comment||'Не указана')}</div>`:''}${t.status==='completed'?`<div class="notice">Обработка завершена. Итог: ${esc(t.last_comment||'Итоговый комментарий не указан')}</div>`:''}</div>
+ <div class="detail-section"><h3>Назначение ответственного</h3><div class="assignment-row"><div><label for="assigneeSelect">Сотрудник вашего подразделения</label><select id="assigneeSelect">${staffOptions}</select></div><button id="assignBtn" type="button">Сохранить назначение</button></div><div class="muted small" style="margin-top:7px">В списке отображаются только активные сотрудники, закреплённые за ${esc(me?.department||'вашим подразделением')}.</div></div>
+ <div class="detail-section"><h3>Внутренние заметки подразделения</h3>${renderTimeline(notes)}<div class="note-form"><textarea id="noteText" maxlength="5000" placeholder="Добавить внутреннюю заметку. Она не публикуется заявителю…"></textarea><div class="action-row"><button id="addNoteBtn" class="secondary" type="button">Добавить заметку</button></div></div></div>
+ <div class="detail-section"><div class="panel-head"><h3>Переписка с заявителем</h3><span class="muted small">Двусторонний канал</span></div>${renderMessages(messages)}${canWork?`<div class="message-form"><textarea id="messageText" maxlength="5000" placeholder="Напишите сообщение заявителю…"></textarea><div class="action-row"><button id="sendMessageBtn" type="button">Отправить сообщение</button></div></div>`:'<div class="notice">Чтобы начать переписку, сначала подтвердите получение передачи.</div>'}</div>
+ <div class="detail-section"><h3>Материалы и документы</h3><div class="attachment-grid">${attachments.map(attachmentCard).join('')||'<div class="empty">К обращению пока не приложены файлы.</div>'}</div><div class="uploadbox"><label for="departmentFiles">Добавить материалы к этому обращению</label><input id="departmentFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,video/mp4,video/webm"><div class="muted small">Поддерживаются изображения, PDF, DOC, DOCX, MP4 и WEBM. Файлы сохраняются в карточке того же обращения.</div><div class="action-row"><button id="uploadBtn" class="secondary" type="button">Загрузить выбранные файлы</button><span id="uploadStatus" class="muted small" aria-live="polite"></span></div><div class="progress"><span id="uploadProgress"></span></div></div></div>
+ <div class="detail-section"><div class="muted small">Последнее изменение передачи: ${esc(date(t.updated_at))} · Создано администратором: ${esc(t.created_by||'Не указано')}</div></div>`;
+ $('closeDetailBtn').onclick=()=>{$('detailPanel').classList.add('hidden');currentId=null;currentDetail=null;loadList(true)};
+ if($('acceptBtn'))$('acceptBtn').onclick=acceptTransfer;if($('rejectBtn'))$('rejectBtn').onclick=rejectTransfer;if($('completeBtn'))$('completeBtn').onclick=completeTransfer;
+ $('assignBtn').onclick=assignStaff;$('addNoteBtn').onclick=addNote;if($('sendMessageBtn'))$('sendMessageBtn').onclick=sendMessage;if($('uploadBtn'))$('uploadBtn').onclick=uploadFiles;
+ $('detailPanel').querySelectorAll('[data-open-file]').forEach(b=>b.onclick=()=>openAttachment(b.dataset.openFile,false));$('detailPanel').querySelectorAll('[data-download-file]').forEach(b=>b.onclick=()=>openAttachment(b.dataset.downloadFile,true));
+ $('detailPanel').querySelectorAll('[data-preview-id]').forEach(img=>{img.onclick=()=>{if(img.src)showLightbox(img.src)};loadPreview(img)});
+ const chat=$('messageList');if(chat)chat.scrollTop=chat.scrollHeight;
 }
-async function init(){
- try{
-  const me=await api('/api/v1/department/me');
-  if(me.role!=='department_user'||!me.department)throw Error('Для учётной записи не закреплено подразделение. Обратитесь к администратору.');
-  $('login').classList.add('hidden');$('app').classList.remove('hidden');$('logout').classList.remove('hidden');
-  $('deptName').textContent=DEPT_LABELS[me.department]||me.department;
-  $('userName').textContent=[me.full_name,me.username].filter(Boolean).join(' · ');
-  await load();
- }catch(e){
-  token='';localStorage.removeItem('eldik_dept_token');$('login').classList.remove('hidden');$('app').classList.add('hidden');
-  showLoginError(e.message);
- }
-}
-async function load(){
- const list=$('list');list.innerHTML='<p class="muted">Загружаем передачи…</p>';
- try{
-  const query=$('filter').value?'?status='+encodeURIComponent($('filter').value):'';
-  const d=await api('/api/v1/department/transfers'+query);
-  list.replaceChildren();
-  const items=Array.isArray(d.items)?d.items:[];
-  if(!items.length){list.innerHTML='<div class="empty muted">Передач для вашего подразделения пока нет.</div>';return}
-  items.forEach(x=>{
-   const t=x.transfer||{},r=x.report||{},el=document.createElement('article');el.className='item';
-   const description=String(r.description||'');
-   el.innerHTML=`<div class="top"><b>${esc(r.public_code||'Без номера')}</b>${statusTag(t.status)}</div>
-    <div class="meta muted">${esc(r.category||'Категория не указана')} · ${esc(r.region||'Регион не указан')} · ${esc(r.district||'')}</div>
-    <p class="desc">${esc(description.slice(0,260))}${description.length>260?'…':''}</p>
-    <button type="button">Открыть передачу</button>`;
-   el.querySelector('button').addEventListener('click',()=>open(t.id));list.append(el);
-  });
- }catch(e){list.innerHTML=`<p class="error">${esc(e.message)}</p>`}
-}
-
-function formatBytes(value){const n=Number(value||0);if(!n)return 'Размер не указан';const u=['Б','КБ','МБ','ГБ'];let v=n,i=0;while(v>=1024&&i<u.length-1){v/=1024;i++}return `${v.toFixed(i?1:0)} ${u[i]}`}
-function attachmentCard(a){const id=esc(a.id),name=esc(a.name||'Файл'),type=String(a.content_type||'').toLowerCase(),image=Boolean(a.is_image)||type.startsWith('image/');const preview=image?`<div class="attachment-preview"><img data-attachment-id="${id}" alt="${name}" loading="lazy"></div>`:`<div class="attachment-preview"><div class="attachment-icon">${type.includes('pdf')?'📕':type.includes('word')||type.includes('msword')?'📘':type.startsWith('video/')?'🎬':'📎'}</div></div>`;return `<article class="attachment-card">${preview}<div class="attachment-info"><div class="attachment-name">${name}</div><div class="attachment-meta">${esc(type||'Файл')} · ${formatBytes(a.size)}</div><div class="attachment-actions"><button type="button" class="secondary" data-open-attachment="${id}">Открыть</button><button type="button" class="secondary" data-download-attachment="${id}">Скачать</button></div></div></article>`}
-async function attachmentBlob(id){const r=await fetch(API+'/api/v1/department/attachments/'+encodeURIComponent(id),{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(!r.ok){let d={};try{d=await r.json()}catch{}throw Error(d.detail||'Не удалось открыть файл')}return await r.blob()}
-function showLightbox(url){const box=document.createElement('div');box.className='lightbox';box.innerHTML='<button type="button">Закрыть ✕</button><img alt="Просмотр фотографии">';box.querySelector('img').src=url;box.querySelector('button').onclick=()=>box.remove();box.onclick=e=>{if(e.target===box)box.remove()};document.body.append(box)}
-async function openAttachment(id,download=false){try{const blob=await attachmentBlob(id),url=URL.createObjectURL(blob);if(download){const a=document.createElement('a');a.href=url;a.download='attachment';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);return}if(blob.type.startsWith('image/')){showLightbox(url);return}const w=window.open(url,'_blank','noopener');if(!w){const a=document.createElement('a');a.href=url;a.download='attachment';a.click()}}catch(e){alert(e.message)}}
-async function loadAttachmentPreviews(){for(const img of document.querySelectorAll('img[data-attachment-id]')){try{img.src=URL.createObjectURL(await attachmentBlob(img.dataset.attachmentId))}catch(e){img.alt='Не удалось загрузить изображение';img.title=e.message}}}
-async function uploadDepartmentFiles(){const input=$('departmentFiles'),files=[...(input?.files||[])],btn=$('uploadFiles'),status=$('uploadStatus'),bar=$('uploadProgress');if(!files.length){status.textContent='Сначала выберите файлы.';return}btn.disabled=true;status.textContent='Загрузка…';bar.style.width='0%';try{for(let i=0;i<files.length;i++){const form=new FormData();form.append('file',files[i]);const r=await fetch(API+'/api/v1/department/transfers/'+encodeURIComponent(current)+'/attachments',{method:'POST',headers:{Authorization:'Bearer '+token},body:form});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.detail||`Не удалось загрузить ${files[i].name}`);bar.style.width=Math.round((i+1)/files.length*100)+'%';status.textContent=`Загружено ${i+1} из ${files.length}`}input.value='';status.textContent='Все файлы успешно добавлены.';await open(current)}catch(e){status.textContent=e.message;status.className='error'}finally{btn.disabled=false}}
-
-async function open(id){
- try{
-  const d=await api('/api/v1/department/transfers/'+encodeURIComponent(id));
-  current=id;const t=d.transfer||{},r=d.report||{},root=$('detail'),canReply=['accepted','completed'].includes(t.status);
-  root.classList.remove('hidden');
-  const attachments=Array.isArray(d.attachments)?d.attachments:[];
-  root.innerHTML=`<div class="top"><h2>${esc(r.public_code||'Передача')}</h2>${statusTag(t.status)}</div>
-   <p class="muted">Передано: ${esc(t.created_at||'не указано')} · Приоритет: ${esc(t.priority||'обычный')} · Срок: ${esc(t.due_at||'не указан')}</p>
-   <h3>Материалы обращения</h3><p>${esc(r.category||'')} · ${esc(r.region||'')} · ${esc(r.district||'')}</p>
-   <div class="desc">${esc(r.description||'Описание отсутствует')}</div>
-   <h3>Основание передачи</h3><div class="desc">${esc(t.reason||'Не указано')}</div>
-   <h3>Ответ заявителю</h3>
-   ${canReply?`<textarea id="reply" rows="4" maxlength="5000" placeholder="Укажите выполненные действия, запрос или ответ заявителю"></textarea>
-    <p class="row actions"><button id="sendReply" style="width:auto">Отправить ответ</button></p>`:
-    `<p class="muted">Чтобы отправить ответ заявителю, сначала подтвердите получение передачи.</p>`}
-   <p class="row actions">${t.status==='pending'?'<button id="accept" class="secondary" style="width:auto">Подтвердить получение</button><button id="reject" class="danger" style="width:auto">Отклонить</button>':''}
-    <button id="backToList" class="secondary" style="width:auto">К списку передач</button></p>
-   <div id="actionMsg" class="muted" role="status" aria-live="polite"></div>
-   <h3>Фото и документы обращения</h3>
-    <div id="attachmentsGrid" class="attachments-grid">${attachments.map(attachmentCard).join('')||'<div class="muted">Вложений пока нет.</div>'}</div>
-    <div class="upload-box"><b>Добавить материалы к обращению</b>
-      <p class="muted">Фотографии и документы добавляются к этому же обращению — новый номер не создаётся.</p>
-      <input id="departmentFiles" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,video/mp4,video/webm">
-      <div class="toolbar"><button id="uploadFiles" type="button" class="secondary" style="width:auto">Загрузить выбранные файлы</button><span id="uploadStatus" class="muted" aria-live="polite"></span></div>
-      <div class="upload-progress"><span id="uploadProgress"></span></div>
-    </div><p class="muted">Материалы доступны только вашему подразделению и уполномоченным администраторам.</p>`;
-  if($('sendReply'))$('sendReply').onclick=sendReply;
-   if($('uploadFiles'))$('uploadFiles').onclick=uploadDepartmentFiles;
-   root.querySelectorAll('[data-open-attachment]').forEach(b=>b.onclick=()=>openAttachment(b.dataset.openAttachment,false));
-   root.querySelectorAll('[data-download-attachment]').forEach(b=>b.onclick=()=>openAttachment(b.dataset.downloadAttachment,true));
-   root.querySelectorAll('img[data-attachment-id]').forEach(img=>img.onclick=()=>{if(img.src)showLightbox(img.src)});
-   loadAttachmentPreviews();
-  if($('accept'))$('accept').onclick=accept;
-  if($('reject'))$('reject').onclick=reject;
-  $('backToList').onclick=()=>{root.classList.add('hidden');current=null;};
-  root.scrollIntoView({behavior:'smooth',block:'start'});
- }catch(e){alert(e.message)}
-}
-async function sendReply(){
- const field=$('reply'),message=field.value.trim(),btn=$('sendReply');
- if(message.length<2)return $('actionMsg').textContent='Сообщение должно содержать не менее 2 символов.';
- if(message.length>5000)return $('actionMsg').textContent='Максимальная длина сообщения — 5000 символов.';
- btn.disabled=true;$('actionMsg').textContent='Отправляем ответ…';
- try{
-  await api('/api/v1/department/transfers/'+encodeURIComponent(current)+'/response',{method:'POST',body:JSON.stringify({message})});
-  field.value='';$('actionMsg').textContent='Ответ отправлен заявителю и добавлен в историю обращения.';$('actionMsg').className='success';
- }catch(e){$('actionMsg').textContent=e.message;$('actionMsg').className='error'}
- finally{btn.disabled=false}
-}
-async function accept(){
- const btn=$('accept');btn.disabled=true;
- try{await api('/api/v1/department/transfers/'+encodeURIComponent(current)+'/accept',{method:'POST',body:'{}'});await open(current);await load()}
- catch(e){$('actionMsg').textContent=e.message}
- finally{if(btn)btn.disabled=false}
-}
-async function reject(){
- const comment=prompt('Укажите причину отказа (не менее 5 символов):');
- if(!comment)return;if(comment.trim().length<5)return alert('Причина должна содержать не менее 5 символов.');
- const btn=$('reject');btn.disabled=true;
- try{await api('/api/v1/department/transfers/'+encodeURIComponent(current)+'/reject',{method:'POST',body:JSON.stringify({comment:comment.trim()})});await open(current);await load()}
- catch(e){$('actionMsg').textContent=e.message}
- finally{if(btn)btn.disabled=false}
-}
-$('loginBtn').onclick=login;
-$('password').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
-$('username').addEventListener('keydown',e=>{if(e.key==='Enter')$('password').focus()});
-$('refresh').onclick=load;$('filter').onchange=load;
-$('logout').onclick=()=>{token='';localStorage.removeItem('eldik_dept_token');location.reload()};
+async function reloadDetail(){if(currentId)await openTransfer(currentId)}
+async function acceptTransfer(){const b=$('acceptBtn');b.disabled=true;try{await api(`/api/v1/department/transfers/${encodeURIComponent(currentId)}/accept`,{method:'POST'});toast('Получение передачи подтверждено');await reloadDetail();await loadDashboard();await loadList(true)}catch(e){toast(e.message)}finally{if(b)b.disabled=false}}
+async function rejectTransfer(){const comment=prompt('Укажите причину отклонения передачи (не менее 5 символов):');if(comment===null)return;if(comment.trim().length<5){toast('Причина должна содержать не менее 5 символов');return}const b=$('rejectBtn');b.disabled=true;try{await api(`/api/v1/department/transfers/${encodeURIComponent(currentId)}/reject`,{method:'POST',body:JSON.stringify({comment:comment.trim()})});toast('Передача отклонена, причина сохранена');await reloadDetail();await loadDashboard();await loadList(true)}catch(e){toast(e.message)}finally{if(b)b.disabled=false}}
+async function completeTransfer(){const comment=$('completionComment').value.trim();if(comment.length<5){toast('Укажите итог обработки — минимум 5 символов');return}const b=$('completeBtn');b.disabled=true;try{await api(`/api/v1/department/transfers/${encodeURIComponent(currentId)}/complete`,{method:'POST',body:JSON.stringify({comment})});toast('Обработка передачи завершена');await reloadDetail();await loadDashboard();await loadList(true)}catch(e){toast(e.message)}finally{if(b)b.disabled=false}}
+async function assignStaff(){const staffId=$('assigneeSelect').value;const b=$('assignBtn');b.disabled=true;try{await api(`/api/v1/department/transfers/${encodeURIComponent(currentId)}/assignment`,{method:'PATCH',body:JSON.stringify({staff_id:staffId||null})});toast(staffId?'Ответственный назначен':'Назначение снято');await reloadDetail();await loadList(true)}catch(e){toast(e.message)}finally{b.disabled=false}}
+async function addNote(){const field=$('noteText'),body=field.value.trim();if(!body){toast('Введите текст внутренней заметки');return}const b=$('addNoteBtn');b.disabled=true;try{await api(`/api/v1/department/transfers/${encodeURIComponent(currentId)}/notes`,{method:'POST',body:JSON.stringify({body})});toast('Внутренняя заметка сохранена');await reloadDetail()}catch(e){toast(e.message)}finally{b.disabled=false}}
+async function sendMessage(){const field=$('messageText'),message=field.value.trim();if(message.length<2){toast('Сообщение должно содержать не менее 2 символов');return}const b=$('sendMessageBtn');b.disabled=true;try{await api(`/api/v1/department/transfers/${encodeURIComponent(currentId)}/messages`,{method:'POST',body:JSON.stringify({message})});toast('Сообщение отправлено заявителю');await reloadDetail();await loadDashboard()}catch(e){toast(e.message)}finally{if(b)b.disabled=false}}
+async function uploadFiles(){const input=$('departmentFiles'),files=[...(input?.files||[])];if(!files.length){toast('Выберите файлы для загрузки');return}const b=$('uploadBtn');b.disabled=true;$('uploadStatus').textContent='Загрузка…';$('uploadProgress').style.width='0%';let count=0;try{for(let i=0;i<files.length;i++){const form=new FormData();form.append('file',files[i]);await api(`/api/v1/department/transfers/${encodeURIComponent(currentId)}/attachments`,{method:'POST',body:form});count++;$('uploadProgress').style.width=Math.round(count/files.length*100)+'%';$('uploadStatus').textContent=`Загружено ${count} из ${files.length}`}input.value='';toast(`Загружено файлов: ${count}`);await reloadDetail()}catch(e){$('uploadStatus').textContent=`Успешно: ${count}. Ошибка: ${e.message}`;toast(e.message)}finally{b.disabled=false}}
+async function attachmentBlob(id){const response=await fetch(API+'/api/v1/department/attachments/'+encodeURIComponent(id),{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(!response.ok){let d={};try{d=await response.json()}catch{}if(response.status===401){token='';localStorage.removeItem(TOKEN_KEY);showLogin()}throw new Error(d.detail||'Не удалось открыть файл')}return response.blob()}
+async function openAttachment(id,download){try{const blob=await attachmentBlob(id),url=URL.createObjectURL(blob);blobUrls.set('open-'+id,url);if(download){const a=document.createElement('a');a.href=url;a.download='ishenim-attachment';document.body.append(a);a.click();a.remove();setTimeout(()=>{URL.revokeObjectURL(url);blobUrls.delete('open-'+id)},30000);return}if(blob.type.startsWith('image/')){showLightbox(url);return}const w=window.open(url,'_blank','noopener');if(!w){const a=document.createElement('a');a.href=url;a.download='ishenim-attachment';a.click()}}catch(e){toast(e.message)}}
+async function loadPreview(img){try{const blob=await attachmentBlob(img.dataset.previewId),url=URL.createObjectURL(blob);blobUrls.set('preview-'+img.dataset.previewId,url);img.src=url}catch(e){img.alt='Не удалось загрузить изображение';img.title=e.message}}
+function showLightbox(url){const box=document.createElement('div');box.className='lightbox';box.innerHTML='<button type="button" class="secondary">Закрыть ✕</button><img alt="Предпросмотр изображения">';box.querySelector('img').src=url;box.querySelector('button').onclick=()=>box.remove();box.onclick=e=>{if(e.target===box)box.remove()};document.body.append(box)}
+function logout(){token='';me=null;localStorage.removeItem(TOKEN_KEY);localStorage.removeItem('eldik_dept_token');releaseBlobUrls();showLogin();$('loginMsg').textContent='Сеанс завершён.'}
+$('loginForm').addEventListener('submit',login);$('refreshBtn').onclick=refreshAll;$('logoutBtn').onclick=logout;$('searchBtn').onclick=()=>loadList(true);$('resetFiltersBtn').onclick=()=>{$('searchInput').value='';$('statusFilter').value='';$('priorityFilter').value='';$('overdueFilter').checked=false;loadList(true)};$('loadMoreBtn').onclick=()=>loadList(false);$('showOverdueBtn').onclick=()=>setFilter({overdue:true});$('showPendingBtn').onclick=()=>setFilter({status:'pending'});$('kpiOverdue').parentElement.onclick=()=>setFilter({overdue:true});$('kpiPending').parentElement.onclick=()=>setFilter({status:'pending'});$('kpiAccepted').parentElement.onclick=()=>setFilter({status:'accepted'});$('kpiCompleted').parentElement.onclick=()=>setFilter({status:'completed'});$('kpiUnread').parentElement.onclick=()=>{toast('Откройте карточки с непрочитанными сообщениями — они появятся в переписке.');$('searchInput').focus()};$('searchInput').addEventListener('keydown',e=>{if(e.key==='Enter')loadList(true)});$('searchInput').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>loadList(true),450)});$('statusFilter').onchange=()=>loadList(true);$('priorityFilter').onchange=()=>loadList(true);$('overdueFilter').onchange=()=>loadList(true);
 if(token)init();
 </script>
 </body>

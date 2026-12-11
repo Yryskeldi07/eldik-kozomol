@@ -13,7 +13,7 @@ from .db import Base, engine, get_db, SessionLocal
 from .models import Report, Status, Staff, AuditEvent, InternalNote, AdminUser, Attachment, InteragencyTransfer, ApplicantUpdate, ApplicantMessage
 from .schemas import (ReportCreate, ReportCreated, StatusUpdate, StaffCreate, AssignmentUpdate, NoteCreate, ApplicantUpdateCreate, ApplicantUpdatePublish, ApplicantMessageCreate)
 
-app=FastAPI(title='ИШЕНИМ API',version='3.0.0',description='ИШЕНИМ — система учёта обращений и внутреннего контроля. Не является государственной приёмной.')
+app=FastAPI(title='ИШЕНИМ API',version='3.1.0',description='ИШЕНИМ — система учёта обращений и внутреннего контроля. Не является государственной приёмной.')
 
 @app.middleware("http")
 async def security_response_headers(request: Request, call_next):
@@ -33,6 +33,10 @@ app.add_middleware(CORSMiddleware,allow_origins=origins,allow_methods=['GET','PO
 security=HTTPBearer(auto_error=False)
 ROLES={'superadmin':6,'admin':5,'manager':4,'operator':3,'viewer':1,'department_user':2}
 ROLE_LABELS={'superadmin':'Суперадминистратор','admin':'Администратор','manager':'Руководитель','operator':'Оператор','viewer':'Наблюдатель','department_user':'Сотрудник подразделения'}
+# В рабочей системе оставлены только два принимающих подразделения.
+ALLOWED_RECIPIENTS = frozenset({'ГУУР', 'СВР'})
+ALLOWED_PRIORITIES = frozenset({'low', 'normal', 'high', 'critical'})
+ACTIVE_TRANSFER_STATUSES = ('pending', 'accepted')
 UPLOAD_DIR=Path(settings.upload_dir)
 
 def _detect_file_type(data: bytes) -> str | None:
@@ -76,6 +80,10 @@ def validate_upload(data: bytes, claimed_type: str, max_bytes: int) -> str:
 
 def now(): return datetime.now(timezone.utc)
 def iso(v): return v.isoformat() if v else None
+def as_utc(v):
+    if v is None:
+        return None
+    return v.replace(tzinfo=timezone.utc) if v.tzinfo is None else v.astimezone(timezone.utc)
 def hash_password(password:str)->str:
     salt=secrets.token_bytes(16); rounds=310000
     digest=hashlib.pbkdf2_hmac('sha256',password.encode(),salt,rounds)
@@ -116,6 +124,8 @@ def require_roles(*roles):
                 raise HTTPException(403, 'Этот раздел предназначен только для сотрудников подразделений')
             if not user.department_code:
                 raise HTTPException(403, 'Учётная запись не привязана к подразделению')
+            if user.department_code not in ALLOWED_RECIPIENTS:
+                raise HTTPException(403, 'Доступ к кабинету оставлен только для подразделений ГУУР и СВР. Обратитесь к суперадминистратору.')
             return user
         if user.role == 'department_user':
             raise HTTPException(403,'Доступ разрешён только через кабинет подразделения')
@@ -203,13 +213,13 @@ def sitemap(request:Request):
     xml=f'''<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{base}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url></urlset>'''
     return Response(xml,media_type='application/xml')
 @app.get('/config.js',include_in_schema=False)
-def public_config(): return Response("window.ELDIK_API_BASE = window.location.origin;",media_type='application/javascript')
+def public_config(): return Response("window.ISHENIM_API_BASE = window.location.origin; window.ELDIK_API_BASE = window.ISHENIM_API_BASE;",media_type='application/javascript')
 @app.get('/admin/',include_in_schema=False)
 def admin_page(): return FileResponse(Path(__file__).with_name('admin.html'))
 @app.get('/department/',include_in_schema=False)
 def department_page(): return FileResponse(Path(__file__).with_name('department.html'))
 @app.get('/health')
-def health(): return {'status':'ok','service':'eldik-kozomol-api','version':'3.0.0'}
+def health(): return {'status':'ok','service':'ishenim-api','version':'3.1.0'}
 @app.post('/api/v1/auth/login')
 def login(p:dict,db:Session=Depends(get_db)):
     ident=str(p.get('username','')).strip().lower(); password=str(p.get('password',''))
@@ -534,7 +544,7 @@ def change_status(code: str, p: StatusUpdate, user: AdminUser = Depends(require_
 def workflow(code:str,p:dict,user:AdminUser=Depends(require_roles('manager')),db:Session=Depends(get_db)):
     r=find_report(db,code)
     priority=p.get('priority',r.priority)
-    if priority not in ('low','normal','high','critical'):raise HTTPException(400,'Некорректный приоритет')
+    if priority not in ALLOWED_PRIORITIES:raise HTTPException(400,'Некорректный приоритет')
     r.priority=priority
     due=p.get('due_at')
     if due:
@@ -841,7 +851,7 @@ async def delete_attachment(
 
 
 # -------------------- Межведомственная маршрутизация --------------------
-ALLOWED_RECIPIENTS={"СОБ","ГУУР","СВР","Академия МВД КР"}
+# Единственные доступные получатели новых передач: ГУУР и СВР.
 TRANSFER_TYPES={"execution","review","assistance","joint","information"}
 TRANSFER_STATUSES={"pending","accepted","rejected","completed"}
 
@@ -853,14 +863,13 @@ def create_transfer(code:str,p:dict,user:AdminUser=Depends(require_roles('manage
     recipient=str(p.get('recipient_department') or p.get('to_department') or p.get('destination_department') or '').strip()
     if not recipient or len(recipient)>160:
         raise HTTPException(400,'Укажите корректное подразделение-получателя')
-    # The recipient values must match the department codes used by department accounts.
-    # For 'Другое подразделение', the UI sends the exact custom name as recipient and
-    # keeps department_code='Другое подразделение' only to identify the custom-entry flow.
-    is_custom = str(p.get('department_code') or '').strip() == 'Другое подразделение'
-    if recipient not in ALLOWED_RECIPIENTS and not is_custom:
-        raise HTTPException(400,'Выберите подразделение из списка или укажите другое подразделение')
-    if is_custom and (len(recipient) < 2 or recipient == 'Другое подразделение'):
-        raise HTTPException(400,'Укажите точное название другого подразделения')
+    selected_department = str(p.get('department_code') or '').strip()
+    if recipient not in ALLOWED_RECIPIENTS:
+        raise HTTPException(400,'Доступные подразделения-получатели: ГУУР и СВР')
+    if selected_department and selected_department not in ALLOWED_RECIPIENTS:
+        raise HTTPException(400,'Передачи разрешено направлять только в ГУУР или СВР')
+    if selected_department and selected_department != recipient:
+        raise HTTPException(400,'Код подразделения не совпадает с выбранным получателем')
 
     transfer_type=str(p.get('transfer_type','review'))
     if transfer_type not in TRANSFER_TYPES:
@@ -886,7 +895,7 @@ def create_transfer(code:str,p:dict,user:AdminUser=Depends(require_roles('manage
             raise HTTPException(400,'Срок передачи не может быть в прошлом')
 
     priority=str(p.get('priority','normal'))
-    if priority not in ('low','normal','high','critical'):
+    if priority not in ALLOWED_PRIORITIES:
         raise HTTPException(400,'Некорректный приоритет')
 
     staff_id=p.get('to_staff_id') or p.get('destination_staff_id')
@@ -1001,61 +1010,409 @@ def transfer_dict(t):
         'last_comment':t.last_comment,
         'response_note':t.last_comment,
         'created_at':iso(t.created_at),
-        'updated_at':iso(t.updated_at)
+        'updated_at':iso(t.updated_at),
+        'is_overdue': bool(as_utc(t.deadline) and as_utc(t.deadline) < now() and t.status in ACTIVE_TRANSFER_STATUSES),
+        'is_urgent': t.priority in ('high', 'critical'),
     }
 
 # -------------------- Изолированный кабинет принимающего подразделения --------------------
+def _ensure_department_user(user: AdminUser) -> str:
+    department = (user.department_code or '').strip()
+    if user.role != 'department_user' or department not in ALLOWED_RECIPIENTS:
+        raise HTTPException(403, 'Кабинет доступен только сотрудникам подразделений ГУУР и СВР')
+    return department
+
+
 def department_transfer_or_404(transfer_id: str, user: AdminUser, db: Session):
-    if user.role != 'department_user' or not user.department_code:
-        raise HTTPException(403, 'Учётная запись не привязана к подразделению')
+    department = _ensure_department_user(user)
     transfer = db.scalar(select(InteragencyTransfer).where(
         InteragencyTransfer.id == transfer_id,
-        InteragencyTransfer.recipient_department == user.department_code,
+        InteragencyTransfer.recipient_department == department,
     ))
     if not transfer:
         raise HTTPException(404, 'Передача не найдена или не принадлежит вашему подразделению')
     return transfer
 
+
 @app.get('/api/v1/department/me')
 def department_me(user: AdminUser = Depends(require_roles('department_user'))):
-    return {'username': user.username, 'full_name': user.full_name, 'department': user.department_code, 'role': user.role}
+    department = _ensure_department_user(user)
+    return {
+        'username': user.username,
+        'full_name': user.full_name,
+        'department': department,
+        'department_label': department,
+        'role': user.role,
+        'permissions': {
+            'view_transfers': True,
+            'accept_transfers': True,
+            'reject_transfers': True,
+            'assign_staff': True,
+            'internal_notes': True,
+            'reply_to_applicant': True,
+            'complete_transfer': True,
+            'upload_attachments': True,
+        },
+    }
+
+
+@app.get('/api/v1/department/dashboard')
+def department_dashboard(
+    user: AdminUser = Depends(require_roles('department_user')),
+    db: Session = Depends(get_db),
+):
+    """Сводные показатели только по передачам текущего подразделения."""
+    department = _ensure_department_user(user)
+    base = select(InteragencyTransfer).join(
+        Report, Report.id == InteragencyTransfer.report_id
+    ).where(
+        InteragencyTransfer.recipient_department == department,
+        Report.archived_at.is_(None),
+    )
+    total = db.scalar(select(func.count()).select_from(base.subquery())) or 0
+    counts = {}
+    for transfer_status in TRANSFER_STATUSES:
+        counts[transfer_status] = db.scalar(
+            select(func.count()).select_from(InteragencyTransfer).join(
+                Report, Report.id == InteragencyTransfer.report_id
+            ).where(
+                InteragencyTransfer.recipient_department == department,
+                InteragencyTransfer.status == transfer_status,
+                Report.archived_at.is_(None),
+            )
+        ) or 0
+
+    current_time = now()
+    overdue = db.scalar(
+        select(func.count()).select_from(InteragencyTransfer).join(
+            Report, Report.id == InteragencyTransfer.report_id
+        ).where(
+            InteragencyTransfer.recipient_department == department,
+            InteragencyTransfer.status.in_(ACTIVE_TRANSFER_STATUSES),
+            InteragencyTransfer.deadline.is_not(None),
+            InteragencyTransfer.deadline < current_time,
+            Report.archived_at.is_(None),
+        )
+    ) or 0
+    due_soon = db.scalar(
+        select(func.count()).select_from(InteragencyTransfer).join(
+            Report, Report.id == InteragencyTransfer.report_id
+        ).where(
+            InteragencyTransfer.recipient_department == department,
+            InteragencyTransfer.status.in_(ACTIVE_TRANSFER_STATUSES),
+            InteragencyTransfer.deadline >= current_time,
+            InteragencyTransfer.deadline <= current_time + timedelta(hours=48),
+            Report.archived_at.is_(None),
+        )
+    ) or 0
+    urgent = db.scalar(
+        select(func.count()).select_from(InteragencyTransfer).join(
+            Report, Report.id == InteragencyTransfer.report_id
+        ).where(
+            InteragencyTransfer.recipient_department == department,
+            InteragencyTransfer.status.in_(ACTIVE_TRANSFER_STATUSES),
+            InteragencyTransfer.priority.in_(('high', 'critical')),
+            Report.archived_at.is_(None),
+        )
+    ) or 0
+    unread_messages = db.scalar(
+        select(func.count(func.distinct(ApplicantMessage.id))).join(
+            InteragencyTransfer,
+            InteragencyTransfer.report_id == ApplicantMessage.report_id,
+        ).join(Report, Report.id == InteragencyTransfer.report_id).where(
+            InteragencyTransfer.recipient_department == department,
+            ApplicantMessage.sender_type == 'applicant',
+            ApplicantMessage.read_by_staff_at.is_(None),
+            Report.archived_at.is_(None),
+        )
+    ) or 0
+
+    return {
+        'department': department,
+        'total': total,
+        'counts': counts,
+        'pending': counts.get('pending', 0),
+        'accepted': counts.get('accepted', 0),
+        'rejected': counts.get('rejected', 0),
+        'completed': counts.get('completed', 0),
+        'overdue': overdue,
+        'due_soon': due_soon,
+        'urgent': urgent,
+        'unread_messages': unread_messages,
+        'generated_at': iso(current_time),
+    }
+
+
+@app.get('/api/v1/department/staff')
+def department_staff(
+    user: AdminUser = Depends(require_roles('department_user')),
+    db: Session = Depends(get_db),
+):
+    department = _ensure_department_user(user)
+    rows = db.scalars(
+        select(Staff).where(
+            Staff.active == True,  # noqa: E712
+            Staff.department == department,
+        ).order_by(Staff.full_name)
+    ).all()
+    return [
+        {'id': row.id, 'full_name': row.full_name, 'position': row.position,
+         'department': row.department, 'active': row.active}
+        for row in rows
+    ]
+
 
 @app.get('/api/v1/department/transfers')
-def department_transfers(status: str | None = None, limit: int = Query(100, ge=1, le=200), offset: int = Query(0, ge=0), user: AdminUser = Depends(require_roles('department_user')), db: Session = Depends(get_db)):
-    q = select(InteragencyTransfer).where(InteragencyTransfer.recipient_department == user.department_code)
+def department_transfers(
+    status: str | None = None,
+    priority: str | None = None,
+    search: str | None = Query(default=None, max_length=100),
+    overdue: bool = False,
+    limit: int = Query(100, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    user: AdminUser = Depends(require_roles('department_user')),
+    db: Session = Depends(get_db),
+):
+    department = _ensure_department_user(user)
+    q = select(InteragencyTransfer).join(
+        Report, Report.id == InteragencyTransfer.report_id
+    ).where(
+        InteragencyTransfer.recipient_department == department,
+        Report.archived_at.is_(None),
+    )
     if status:
-        if status not in TRANSFER_STATUSES: raise HTTPException(400, 'Некорректный статус')
+        if status not in TRANSFER_STATUSES:
+            raise HTTPException(400, 'Некорректный статус')
         q = q.where(InteragencyTransfer.status == status)
-    rows = db.scalars(q.order_by(InteragencyTransfer.created_at.desc()).offset(offset).limit(limit)).all()
-    result=[]
-    for t in rows:
-        r=db.get(Report,t.report_id)
-        if r is None: continue
-        result.append({'transfer':transfer_dict(t),'report':{'public_code':r.public_code,'status':r.status.value,'category':r.category,'region':r.region,'district':r.district,'description':r.description,'created_at':iso(r.created_at),'priority':r.priority,'due_at':iso(r.due_at)}})
-    return {'department':user.department_code,'items':result}
+    if priority:
+        if priority not in ALLOWED_PRIORITIES:
+            raise HTTPException(400, 'Некорректный приоритет')
+        q = q.where(InteragencyTransfer.priority == priority)
+    if overdue:
+        q = q.where(
+            InteragencyTransfer.status.in_(ACTIVE_TRANSFER_STATUSES),
+            InteragencyTransfer.deadline.is_not(None),
+            InteragencyTransfer.deadline < now(),
+        )
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        q = q.where(or_(
+            Report.public_code.ilike(term),
+            Report.description.ilike(term),
+            Report.category.ilike(term),
+            Report.region.ilike(term),
+            Report.district.ilike(term),
+            InteragencyTransfer.reason.ilike(term),
+            InteragencyTransfer.receiving_unit.ilike(term),
+            InteragencyTransfer.recipient_person.ilike(term),
+        ))
+
+    total = db.scalar(select(func.count()).select_from(q.subquery())) or 0
+    rows = db.scalars(
+        q.order_by(
+            InteragencyTransfer.deadline.asc().nulls_last(),
+            InteragencyTransfer.created_at.desc(),
+        ).offset(offset).limit(limit)
+    ).all()
+    result = []
+    for transfer in rows:
+        report = db.get(Report, transfer.report_id)
+        if report is None:
+            continue
+        result.append({
+            'transfer': transfer_dict(transfer),
+            'report': {
+                'public_code': report.public_code,
+                'status': report.status.value,
+                'category': report.category,
+                'region': report.region,
+                'district': report.district,
+                'description': report.description,
+                'created_at': iso(report.created_at),
+                'priority': report.priority,
+                'due_at': iso(report.due_at),
+            },
+        })
+    return {
+        'department': department,
+        'items': result,
+        'total': total,
+        'limit': limit,
+        'offset': offset,
+    }
+
 
 @app.get('/api/v1/department/transfers/{transfer_id}')
-def department_transfer_detail(transfer_id: str, user: AdminUser = Depends(require_roles('department_user')), db: Session = Depends(get_db)):
-    t=department_transfer_or_404(transfer_id,user,db); r=db.get(Report,t.report_id)
-    attachments = db.scalars(select(Attachment).where(Attachment.report_id==r.id).order_by(Attachment.created_at.desc())).all()
+def department_transfer_detail(
+    transfer_id: str,
+    user: AdminUser = Depends(require_roles('department_user')),
+    db: Session = Depends(get_db),
+):
+    transfer = department_transfer_or_404(transfer_id, user, db)
+    report = db.get(Report, transfer.report_id)
+    if report is None:
+        raise HTTPException(404, 'Обращение не найдено')
+    attachments = db.scalars(
+        select(Attachment).where(Attachment.report_id == report.id)
+        .order_by(Attachment.created_at.desc())
+    ).all()
+    author_prefix = f'[{user.department_code}] '
+    notes = db.scalars(
+        select(InternalNote).where(
+            InternalNote.report_id == report.id,
+            InternalNote.author.like(author_prefix + '%'),
+        ).order_by(InternalNote.created_at.desc())
+    ).all()
+    messages = db.scalars(
+        select(ApplicantMessage).where(
+            ApplicantMessage.report_id == report.id
+        ).order_by(ApplicantMessage.created_at.asc())
+    ).all()
     return {
-        'transfer': transfer_dict(t),
+        'transfer': transfer_dict(transfer),
         'report': {
-            'public_code':r.public_code,'status':r.status.value,'category':r.category,
-            'region':r.region,'district':r.district,'description':r.description,
-            'created_at':iso(r.created_at),'priority':r.priority,'due_at':iso(r.due_at)
+            'public_code': report.public_code,
+            'status': report.status.value,
+            'category': report.category,
+            'region': report.region,
+            'district': report.district,
+            'description': report.description,
+            'created_at': iso(report.created_at),
+            'priority': report.priority,
+            'due_at': iso(report.due_at),
         },
         'attachments': [
             {
-                'id':a.id,'name':a.original_name,'size':a.size,
-                'content_type':a.content_type,'created_at':iso(a.created_at),
-                'url':f'/api/v1/department/attachments/{a.id}',
-                'download_url':f'/api/v1/department/attachments/{a.id}',
-                'is_image':bool((a.content_type or '').lower().startswith('image/'))
+                'id': item.id, 'name': item.original_name, 'size': item.size,
+                'content_type': item.content_type, 'created_at': iso(item.created_at),
+                'url': f'/api/v1/department/attachments/{item.id}',
+                'download_url': f'/api/v1/department/attachments/{item.id}',
+                'is_image': bool((item.content_type or '').lower().startswith('image/')),
             }
-            for a in attachments
-        ]
+            for item in attachments
+        ],
+        'notes': [
+            {'id': item.id, 'author': item.author, 'body': item.body,
+             'created_at': iso(item.created_at)}
+            for item in notes
+        ],
+        'messages': [
+            {'id': item.id, 'sender_type': item.sender_type,
+             'message': item.body, 'author': item.author,
+             'created_at': iso(item.created_at),
+             'read_by_staff_at': iso(item.read_by_staff_at),
+             'read_by_applicant_at': iso(item.read_by_applicant_at)}
+            for item in messages
+        ],
     }
+
+
+@app.patch('/api/v1/department/transfers/{transfer_id}/assignment')
+def department_assign_staff(
+    transfer_id: str,
+    p: dict,
+    user: AdminUser = Depends(require_roles('department_user')),
+    db: Session = Depends(get_db),
+):
+    transfer = department_transfer_or_404(transfer_id, user, db)
+    staff_id = str(p.get('staff_id') or '').strip()
+    if not staff_id:
+        transfer.recipient_staff_id = None
+        transfer.recipient_person = ''
+        description = 'Ответственный сотрудник снят'
+    else:
+        staff_member = db.get(Staff, staff_id)
+        if (
+            not staff_member
+            or not staff_member.active
+            or staff_member.department != user.department_code
+        ):
+            raise HTTPException(400, 'Можно назначить только активного сотрудника своего подразделения')
+        transfer.recipient_staff_id = staff_member.id
+        transfer.recipient_person = staff_member.full_name
+        description = f'Назначен ответственный: {staff_member.full_name}'
+    transfer.updated_at = now()
+    report = db.get(Report, transfer.report_id)
+    audit(db, report, user.username, 'Назначение ответственного в подразделении', description)
+    db.commit()
+    db.refresh(transfer)
+    return transfer_dict(transfer)
+
+
+@app.post('/api/v1/department/transfers/{transfer_id}/notes', status_code=201)
+def department_add_note(
+    transfer_id: str,
+    p: dict,
+    user: AdminUser = Depends(require_roles('department_user')),
+    db: Session = Depends(get_db),
+):
+    transfer = department_transfer_or_404(transfer_id, user, db)
+    body = str(p.get('body') or '').strip()
+    if not body or len(body) > 5000:
+        raise HTTPException(400, 'Внутренняя заметка должна содержать 1–5000 символов')
+    report = db.get(Report, transfer.report_id)
+    author = f'[{user.department_code}] {user.username}'
+    note = InternalNote(report_id=report.id, author=author, body=body)
+    db.add(note)
+    report.updated_at = now()
+    audit(db, report, user.username, 'Внутренняя заметка подразделения', user.department_code)
+    db.commit()
+    db.refresh(note)
+    return {'ok': True, 'id': note.id, 'created_at': iso(note.created_at)}
+
+
+@app.get('/api/v1/department/transfers/{transfer_id}/messages')
+def department_messages(
+    transfer_id: str,
+    user: AdminUser = Depends(require_roles('department_user')),
+    db: Session = Depends(get_db),
+):
+    transfer = department_transfer_or_404(transfer_id, user, db)
+    rows = db.scalars(
+        select(ApplicantMessage).where(
+            ApplicantMessage.report_id == transfer.report_id
+        ).order_by(ApplicantMessage.created_at.asc())
+    ).all()
+    for row in rows:
+        if row.sender_type == 'applicant' and row.read_by_staff_at is None:
+            row.read_by_staff_at = now()
+    db.commit()
+    return {'messages': [
+        {'id': row.id, 'sender_type': row.sender_type, 'message': row.body,
+         'author': row.author if row.sender_type == 'staff' else 'Заявитель',
+         'created_at': iso(row.created_at)}
+        for row in rows
+    ]}
+
+
+@app.post('/api/v1/department/transfers/{transfer_id}/messages', status_code=201)
+def department_send_message(
+    transfer_id: str,
+    p: dict,
+    user: AdminUser = Depends(require_roles('department_user')),
+    db: Session = Depends(get_db),
+):
+    transfer = department_transfer_or_404(transfer_id, user, db)
+    if transfer.status not in ('accepted', 'completed'):
+        raise HTTPException(409, 'Сначала подтвердите получение передачи')
+    body = str(p.get('message') or '').strip()
+    if len(body) < 2 or len(body) > 5000:
+        raise HTTPException(400, 'Сообщение должно содержать 2–5000 символов')
+    report = db.get(Report, transfer.report_id)
+    if report.archived_at is not None:
+        raise HTTPException(409, 'Нельзя отправлять сообщения по архивному обращению')
+    item = ApplicantMessage(
+        report_id=report.id, sender_type='staff', body=body,
+        author=f'{user.department_code}: {user.username}',
+    )
+    db.add(item)
+    transfer.last_comment = body
+    transfer.updated_at = now()
+    report.updated_at = now()
+    audit(db, report, user.username, 'Сообщение заявителю от подразделения', user.department_code)
+    db.commit()
+    db.refresh(item)
+    return {'ok': True, 'message_id': item.id, 'created_at': iso(item.created_at)}
 
 
 @app.get('/api/v1/department/attachments/{attachment_id}')
@@ -1064,19 +1421,17 @@ async def department_download_attachment(
     user: AdminUser = Depends(require_roles('department_user')),
     db: Session = Depends(get_db),
 ):
-    # Resolve the attachment and verify that this exact department has a transfer
-    # for its parent report. Do not expose the general admin attachment endpoint.
+    _ensure_department_user(user)
     attachment = db.get(Attachment, attachment_id)
     if not attachment:
         raise HTTPException(404, 'Файл не найден')
-
+    # Require an exact transfer to the signed-in department for the attachment's report.
     transfer = db.scalar(select(InteragencyTransfer).where(
         InteragencyTransfer.report_id == attachment.report_id,
         InteragencyTransfer.recipient_department == user.department_code,
     ).limit(1))
     if not transfer:
         raise HTTPException(404, 'Файл не найден или недоступен вашему подразделению')
-
     data = await asyncio.to_thread(_supabase_download, attachment.stored_name)
     content_type = attachment.content_type or 'application/octet-stream'
     disposition = 'inline' if content_type.lower().startswith('image/') or content_type.lower() == 'application/pdf' else 'attachment'
@@ -1098,7 +1453,6 @@ async def department_upload_attachment(
     user: AdminUser = Depends(require_roles('department_user')),
     db: Session = Depends(get_db),
 ):
-    """Добавляет файл к обращению только через передачу своего подразделения."""
     transfer = department_transfer_or_404(transfer_id, user, db)
     report = db.get(Report, transfer.report_id)
     if report is None:
@@ -1110,8 +1464,11 @@ async def department_upload_attachment(
     stored = f'{uuid.uuid4().hex}{Path(original_name).suffix.lower()[:10]}'
     await asyncio.to_thread(_supabase_upload, data, stored, detected_type)
     try:
-        attachment = Attachment(report_id=report.id, original_name=original_name,
-            stored_name=stored, content_type=detected_type, size=len(data), uploaded_by=user.username)
+        attachment = Attachment(
+            report_id=report.id, original_name=original_name,
+            stored_name=stored, content_type=detected_type,
+            size=len(data), uploaded_by=user.username,
+        )
         db.add(attachment)
         audit(db, report, user.username, 'Вложение подразделения', f'Добавлен файл: {original_name}')
         db.commit()
@@ -1120,52 +1477,105 @@ async def department_upload_attachment(
         db.rollback()
         try:
             supabase_url, service_key, bucket = _supabase_storage_config()
-            req = urllib.request.Request(_storage_object_url(supabase_url, bucket, stored),
-                headers={'apikey': service_key, 'Authorization': f'Bearer {service_key}'}, method='DELETE')
+            req = urllib.request.Request(
+                _storage_object_url(supabase_url, bucket, stored),
+                headers={'apikey': service_key, 'Authorization': f'Bearer {service_key}'},
+                method='DELETE',
+            )
             await asyncio.to_thread(lambda: urllib.request.urlopen(req, timeout=30).read())
         except Exception:
             pass
         raise HTTPException(500, 'Не удалось сохранить вложение в базе данных')
-    return {'ok': True, 'attachment': {'id':attachment.id,'name':attachment.original_name,
-        'size':attachment.size,'content_type':attachment.content_type,
-        'is_image':bool((attachment.content_type or '').startswith('image/')),
-        'url':f'/api/v1/department/attachments/{attachment.id}'}}
+    return {'ok': True, 'attachment': {
+        'id': attachment.id, 'name': attachment.original_name,
+        'size': attachment.size, 'content_type': attachment.content_type,
+        'is_image': bool((attachment.content_type or '').startswith('image/')),
+        'url': f'/api/v1/department/attachments/{attachment.id}',
+    }}
+
 
 @app.post('/api/v1/department/transfers/{transfer_id}/accept')
-def department_accept_transfer(transfer_id: str, user: AdminUser = Depends(require_roles('department_user')), db: Session = Depends(get_db)):
-    t=department_transfer_or_404(transfer_id,user,db)
-    if t.status!='pending': raise HTTPException(409,'Передача уже обработана')
-    t.status='accepted'; t.updated_at=now(); r=db.get(Report,t.report_id)
-    audit(db,r,user.username,'Подразделение подтвердило приём',user.department_code); db.commit(); return transfer_dict(t)
+def department_accept_transfer(
+    transfer_id: str,
+    user: AdminUser = Depends(require_roles('department_user')),
+    db: Session = Depends(get_db),
+):
+    transfer = department_transfer_or_404(transfer_id, user, db)
+    if transfer.status != 'pending':
+        raise HTTPException(409, 'Передача уже обработана')
+    transfer.status = 'accepted'
+    transfer.updated_at = now()
+    report = db.get(Report, transfer.report_id)
+    audit(db, report, user.username, 'Подразделение подтвердило приём', user.department_code)
+    db.commit()
+    db.refresh(transfer)
+    return transfer_dict(transfer)
+
 
 @app.post('/api/v1/department/transfers/{transfer_id}/reject')
-def department_reject_transfer(transfer_id: str, p: dict, user: AdminUser = Depends(require_roles('department_user')), db: Session = Depends(get_db)):
-    t=department_transfer_or_404(transfer_id,user,db)
-    if t.status!='pending': raise HTTPException(409,'Передача уже обработана')
-    comment=str(p.get('comment') or '').strip()
-    if len(comment)<5 or len(comment)>2000: raise HTTPException(400,'Укажите причину отказа (5–2000 символов)')
-    t.status='rejected'; t.last_comment=comment; t.updated_at=now(); r=db.get(Report,t.report_id)
-    audit(db,r,user.username,'Подразделение отклонило передачу',comment); db.commit(); return transfer_dict(t)
+def department_reject_transfer(
+    transfer_id: str,
+    p: dict,
+    user: AdminUser = Depends(require_roles('department_user')),
+    db: Session = Depends(get_db),
+):
+    transfer = department_transfer_or_404(transfer_id, user, db)
+    if transfer.status != 'pending':
+        raise HTTPException(409, 'Передача уже обработана')
+    comment = str(p.get('comment') or '').strip()
+    if len(comment) < 5 or len(comment) > 2000:
+        raise HTTPException(400, 'Укажите причину отказа (5–2000 символов)')
+    transfer.status = 'rejected'
+    transfer.last_comment = comment
+    transfer.updated_at = now()
+    report = db.get(Report, transfer.report_id)
+    audit(db, report, user.username, 'Подразделение отклонило передачу', comment)
+    db.commit()
+    db.refresh(transfer)
+    return transfer_dict(transfer)
+
+
+@app.post('/api/v1/department/transfers/{transfer_id}/complete')
+def department_complete_transfer(
+    transfer_id: str,
+    p: dict,
+    user: AdminUser = Depends(require_roles('department_user')),
+    db: Session = Depends(get_db),
+):
+    transfer = department_transfer_or_404(transfer_id, user, db)
+    if transfer.status != 'accepted':
+        raise HTTPException(409, 'Завершить можно только принятую передачу')
+    comment = str(p.get('comment') or p.get('message') or '').strip()
+    if len(comment) < 5 or len(comment) > 3000:
+        raise HTTPException(400, 'Укажите итог выполнения (5–3000 символов)')
+    transfer.status = 'completed'
+    transfer.last_comment = comment
+    transfer.updated_at = now()
+    report = db.get(Report, transfer.report_id)
+    audit(db, report, user.username, 'Подразделение завершило обработку передачи', comment)
+    db.commit()
+    db.refresh(transfer)
+    return transfer_dict(transfer)
+
 
 @app.post('/api/v1/department/transfers/{transfer_id}/response')
-def department_response(transfer_id: str, p: dict, user: AdminUser = Depends(require_roles('department_user')), db: Session = Depends(get_db)):
-    t=department_transfer_or_404(transfer_id,user,db)
-    if t.status not in ('accepted','completed'): raise HTTPException(409,'Сначала подтвердите получение передачи')
-    body=str(p.get('message') or '').strip()
-    if len(body)<2 or len(body)>5000: raise HTTPException(400,'Ответ должен содержать 2–5000 символов')
-    r=db.get(Report,t.report_id)
-    msg=ApplicantMessage(report_id=r.id,sender_type='staff',body=body,author=user.username)
-    db.add(msg); t.last_comment=body; t.updated_at=now(); r.updated_at=now()
-    audit(db,r,user.username,'Ответ подразделения по переданному обращению',user.department_code)
-    db.commit(); return {'ok':True,'message_id':msg.id,'created_at':iso(msg.created_at)}
+def department_response(
+    transfer_id: str,
+    p: dict,
+    user: AdminUser = Depends(require_roles('department_user')),
+    db: Session = Depends(get_db),
+):
+    # Backward-compatible alias retained for the existing department.html client.
+    return department_send_message(transfer_id, p, user, db)
 
 @app.get('/api/v1/admin/analytics/summary')
 def analytics_summary(user:AdminUser=Depends(require_roles('manager')),db:Session=Depends(get_db)):
     total=db.scalar(select(func.count()).select_from(Report).where(Report.archived_at.is_(None))) or 0
-    by_region=db.execute(select(Report.region,func.count()).group_by(Report.region).order_by(func.count().desc())).all()
-    by_category=db.execute(select(Report.category,func.count()).group_by(Report.category).order_by(func.count().desc())).all()
-    by_priority=db.execute(select(Report.priority,func.count()).group_by(Report.priority)).all()
-    by_status=db.execute(select(Report.status,func.count()).group_by(Report.status)).all()
+    active_reports = Report.archived_at.is_(None)
+    by_region=db.execute(select(Report.region,func.count()).where(active_reports).group_by(Report.region).order_by(func.count().desc())).all()
+    by_category=db.execute(select(Report.category,func.count()).where(active_reports).group_by(Report.category).order_by(func.count().desc())).all()
+    by_priority=db.execute(select(Report.priority,func.count()).where(active_reports).group_by(Report.priority)).all()
+    by_status=db.execute(select(Report.status,func.count()).where(active_reports).group_by(Report.status)).all()
     overdue=db.scalar(select(func.count()).select_from(Report).where(Report.due_at<now(),Report.status!=Status.closed,Report.archived_at.is_(None))) or 0
     return {'total':total,'overdue':overdue,'regions':[{'name':n or 'Не указан', 'count':c} for n,c in by_region],'categories':[{'name':n or 'Не указана','count':c} for n,c in by_category],'priorities':[{'name':n,'count':c} for n,c in by_priority],'statuses':[{'name':n.value if hasattr(n,'value') else str(n),'count':c} for n,c in by_status]}
 
@@ -1186,7 +1596,8 @@ def user_create(p:dict,user:AdminUser=Depends(require_roles('superadmin')),db:Se
     if '@' not in email or len(email)>254:raise HTTPException(400,'Укажите корректный email')
     if role not in ('admin','manager','operator','viewer','department_user'):raise HTTPException(400,'Недопустимая роль. SUPERADMIN нельзя назначить через панель.')
     department_code=str(p.get('department_code') or '').strip() if role=='department_user' else None
-    if role=='department_user' and (not department_code or len(department_code)>160):raise HTTPException(400,'Для учётной записи подразделения обязательно укажите точное название подразделения')
+    if role=='department_user' and department_code not in ALLOWED_RECIPIENTS:
+        raise HTTPException(400,'Учётные записи подразделений разрешены только для ГУУР и СВР')
     if len(password)<14:raise HTTPException(400,'Пароль должен содержать не менее 14 символов')
     if db.scalar(select(AdminUser).where(or_(func.lower(AdminUser.username)==username.lower(),func.lower(AdminUser.email)==email.lower()))):raise HTTPException(409,'Логин или email уже занят')
     u=AdminUser(username=username,email=email,full_name=str(p.get('full_name',''))[:160],password_hash=hash_password(password),role=role,department_code=department_code,active=True);db.add(u);db.commit();db.refresh(u);return user_dict(u)
@@ -1210,8 +1621,18 @@ def user_update(user_id:str,p:dict,user:AdminUser=Depends(require_roles('superad
         target.email=email
     if 'full_name' in p:target.full_name=str(p['full_name']).strip()[:160]
     if 'role' in p:
-        if p['role'] not in ('admin','manager','operator','viewer'):raise HTTPException(400,'Недопустимая роль')
+        if p['role'] not in ('admin','manager','operator','viewer','department_user'):
+            raise HTTPException(400,'Недопустимая роль')
         target.role=p['role']
+        if target.role != 'department_user':
+            target.department_code=None
+    if 'department_code' in p:
+        department_code=str(p.get('department_code') or '').strip()
+        if target.role == 'department_user' and department_code not in ALLOWED_RECIPIENTS:
+            raise HTTPException(400,'Подразделение должно быть ГУУР или СВР')
+        target.department_code=department_code if target.role == 'department_user' else None
+    if target.role == 'department_user' and not target.department_code:
+        raise HTTPException(400,'Для сотрудника подразделения выберите ГУУР или СВР')
     if p.get('new_password'):
         new_password=str(p['new_password'])
         if len(new_password)<14:raise HTTPException(400,'Пароль не менее 14 символов')
