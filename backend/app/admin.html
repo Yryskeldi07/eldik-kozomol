@@ -896,26 +896,26 @@ tr:hover td{background:#12304b!important}
 
 
 
-<option value="crime">Преступление</option>
 
 
 
-<option value="abuse">Злоупотребление</option>
+
+<option value="abuse">Злоупотребление полномочиями</option>
 
 
 
-<option value="cybercrime">Киберпреступление</option>
-<option value="cyberstalking">Киберсталкинг</option>
-<option value="bullying">Буллинг</option>
-<option value="domestic_violence">Семейное насилие</option>
-<option value="fraud">Мошенничество</option>
-<option value="theft">Кража</option>
-<option value="drug_crime">Наркопреступление</option>
-<option value="rape">Изнасилование</option>
-<option value="robbery">Грабёж и разбой</option>
-<option value="extortion">Вымогательство</option>
-<option value="murder">Убийство</option>
-<option value="other">Другое</option>
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -1015,7 +1015,7 @@ tr:hover td{background:#12304b!important}
  <div class="archive-banner"><b>Архив закрытых обращений.</b> Все обращения со статусом «Закрыто» автоматически отображаются здесь и исключаются из основного рабочего списка. Просроченный срок закрытого обращения не подсвечивается как активная просрочка. Чтобы вернуть обращение в работу, откройте карточку и измените статус.</div>
  <div class="panel">
   <div class="row"><div><b>Архив обращений</b><div class="muted" id="archiveFound">Загрузка архива…</div></div><button class="secondary" id="refreshArchive" type="button">↻ Обновить архив</button></div>
-  <div class="filters" style="grid-template-columns:2fr 1fr auto"><input id="archiveSearch" placeholder="Поиск по номеру, категории, региону"><select id="archiveCategory"><option value="">Все категории</option><option value="corruption">Коррупция</option><option value="crime">Преступление</option><option value="abuse">Злоупотребление</option><option value="cybercrime">Киберпреступление</option><option value="other">Другое</option></select><button id="archiveFind" type="button">Найти</button></div>
+  <div class="filters" style="grid-template-columns:2fr 1fr auto"><input id="archiveSearch" placeholder="Поиск по номеру, категории, региону"><select id="archiveCategory"><option value="">Все категории</option><option value="corruption">Коррупция</option><option value="abuse">Злоупотребление полномочиями</option></select><button id="archiveFind" type="button">Найти</button></div>
   <div class="tablewrap"><table><thead><tr><th>Номер</th><th>Категория</th><th>Регион / район</th><th>Ответственный</th><th>Приоритет</th><th>Срок</th><th>Дата поступления</th><th>Статус</th><th></th></tr></thead><tbody id="archiveRows"><tr><td colspan="9">Загрузка…</td></tr></tbody></table></div>
  </div>
 </section>
@@ -1040,7 +1040,7 @@ tr:hover td{background:#12304b!important}
  </div>
  <div class="overview-grid">
   <div class="widget"><div class="widget-head"><h3>Структура обращений</h3><span class="muted">По категориям</span></div><div id="overviewCategories" class="bar-list"></div></div>
-  <div class="widget"><div class="widget-head"><h3>Оперативная обстановка</h3><span class="pulse-dot">Обновление активно</span></div><div id="overviewAlerts" class="priority-list"></div></div>
+  <div class="widget"><div class="widget-head"><h3>Оперативная обстановка</h3><span class="muted"><i class="pulse-dot"></i> Обновление активно</span></div><div id="overviewAlerts" class="priority-list"></div></div>
  </div>
  <div class="overview-grid">
   <div class="widget"><div class="widget-head"><h3>Динамика поступления · 7 дней</h3><span class="muted">По дате регистрации</span></div><div id="overviewTrend" class="trend-bars"></div><div class="data-note">График за 7 дней строится по датам обращений, доступным в текущей загруженной выборке.</div></div>
