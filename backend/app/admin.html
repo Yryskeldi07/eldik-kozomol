@@ -2514,7 +2514,7 @@ $('assignee').append(o)
 
 
 
-for(let s of staff){
+for(let s of staff.filter(x=>x.active)){
  const d=document.createElement('div');
  d.className='listitem';
  d.style.display='flex';
@@ -2522,9 +2522,9 @@ for(let s of staff){
  d.style.justifyContent='space-between';
  d.style.gap='12px';
  const info=document.createElement('span');
- info.textContent=s.full_name+' · '+s.position+(s.department?' · '+s.department:'')+(s.active?'':' · неактивен');
+ info.textContent=s.full_name+' · '+s.position+(s.department?' · '+s.department:'');
  d.append(info);
- if(s.active && me && ['superadmin','admin','manager'].includes(me.role)){
+ if(me && ['superadmin','admin','manager'].includes(me.role)){
   const remove=document.createElement('button');
   remove.type='button';
   remove.className='danger';
@@ -2542,7 +2542,7 @@ for(let s of staff){
 
 
 
-
+}
 
 
 
@@ -3494,6 +3494,21 @@ value.select()
 
 
 
+async function deactivateAdminUser(id,username,name){
+ if(!me || me.role!=='superadmin'){
+  $('userMsg').textContent='Удалять учётные записи может только суперадминистратор.';
+  return;
+ }
+ if(!confirm('Отключить и убрать из списка аккаунт «'+name+'» ('+username+')? Пользователь больше не сможет войти. История его действий сохранится. Суперадминистратор защищён от удаления.'))return;
+ try{
+  const result=await api('/api/v1/admin/users/'+encodeURIComponent(id),{method:'DELETE'});
+  $('userMsg').textContent=result.message||'Аккаунт отключён. История действий сохранена.';
+  await loadUsers();
+ }catch(e){
+  $('userMsg').textContent='Не удалось удалить аккаунт: '+e.message;
+ }
+}
+
 async function loadUsers(){
 
 
@@ -3812,7 +3827,15 @@ await loadUsers()
 
 
 
-actions.append(save,reset,toggle);
+let removeUser=document.createElement('button');
+removeUser.className='danger';
+removeUser.type='button';
+removeUser.textContent='Удалить аккаунт';
+removeUser.onclick=()=>deactivateAdminUser(u.id,u.username,u.full_name||u.username);
+
+
+
+actions.append(save,reset,toggle,removeUser);
 
 
 

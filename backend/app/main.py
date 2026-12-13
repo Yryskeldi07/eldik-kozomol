@@ -688,7 +688,18 @@ def workflow(code:str,p:dict,user:AdminUser=Depends(require_roles('manager')),db
     audit(db,r,user.username,'Изменение контроля',f'Приоритет: {priority}; срок: {iso(r.due_at)}');db.commit();return {'ok':True}
 @app.get('/api/v1/admin/staff')
 def staff_list(user:AdminUser=Depends(require_roles('viewer')),db:Session=Depends(get_db)):
-    return [{'id':s.id,'full_name':s.full_name,'position':s.position,'department':s.department,'active':s.active} for s in db.scalars(select(Staff).order_by(Staff.full_name)).all()]
+    # Return only active staff in the management list and assignment selectors.
+    # Inactive rows remain in the database so historical report assignments survive.
+    rows=db.scalars(
+        select(Staff)
+        .where(Staff.active.is_(True))
+        .order_by(Staff.full_name)
+    ).all()
+    return [
+        {'id':s.id,'full_name':s.full_name,'position':s.position,
+         'department':s.department,'active':s.active}
+        for s in rows
+    ]
 @app.post('/api/v1/admin/staff')
 def staff_create(p:StaffCreate,user:AdminUser=Depends(require_roles('manager')),db:Session=Depends(get_db)):
     s=Staff(**p.model_dump());db.add(s);db.commit();db.refresh(s);return {'id':s.id,'full_name':s.full_name,'position':s.position,'department':s.department,'active':s.active}
@@ -1794,7 +1805,14 @@ def security_overview(user:AdminUser=Depends(require_roles('superadmin')),db:Ses
 
 @app.get('/api/v1/admin/users')
 def users_list(user:AdminUser=Depends(require_roles('superadmin')),db:Session=Depends(get_db)):
-    return [user_dict(u) for u in db.scalars(select(AdminUser).order_by(AdminUser.created_at)).all()]
+    # Disabled accounts are hidden from the active account list; their rows remain
+    # stored so historical audit attribution is not lost.
+    rows=db.scalars(
+        select(AdminUser)
+        .where(AdminUser.active.is_(True))
+        .order_by(AdminUser.created_at)
+    ).all()
+    return [user_dict(u) for u in rows]
 @app.post('/api/v1/admin/users')
 def user_create(p:dict,user:AdminUser=Depends(require_roles('superadmin')),db:Session=Depends(get_db)):
     username=str(p.get('username','')).strip();email=str(p.get('email','')).strip().lower();password=str(p.get('password',''));role=str(p.get('role','operator'))
@@ -1844,6 +1862,28 @@ def user_update(user_id:str,p:dict,user:AdminUser=Depends(require_roles('superad
         if len(new_password)<14:raise HTTPException(400,'Пароль не менее 14 символов')
         target.password_hash=hash_password(new_password)
     db.commit();return user_dict(target)
+
+@app.delete('/api/v1/admin/users/{user_id}')
+def user_deactivate(
+    user_id:str,
+    user:AdminUser=Depends(require_roles('superadmin')),
+    db:Session=Depends(get_db),
+):
+    target=db.get(AdminUser,user_id)
+    if not target:
+        raise HTTPException(404,'Пользователь не найден')
+    # The owner account is immutable: nobody, including another superadmin,
+    # can deactivate or delete it through the management API.
+    if target.role=='superadmin':
+        raise HTTPException(403,'Учётную запись SUPERADMIN нельзя удалить или отключить')
+    if target.id==user.id:
+        raise HTTPException(400,'Нельзя удалить собственную учётную запись во время текущего сеанса')
+    if not target.active:
+        return {'ok':True,'active':False,'message':'Учётная запись уже отключена'}
+    target.active=False
+    db.commit()
+    return {'ok':True,'active':False,'message':'Учётная запись отключена. История действий сохранена.'}
+
 @app.get('/api/v1/admin/audit')
 def global_audit(limit:int=Query(100,ge=1,le=500),user:AdminUser=Depends(require_roles('superadmin')),db:Session=Depends(get_db)):
     rows=db.scalars(select(AuditEvent).order_by(AuditEvent.created_at.desc()).limit(limit)).all()
