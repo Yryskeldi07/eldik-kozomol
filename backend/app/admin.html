@@ -2463,92 +2463,49 @@ async function loadArchive(){
 }
 
 async function deactivateStaff(id,name){
- if(!confirm('Деактивировать исполнителя «'+name+'»? Он исчезнет из списка для новых назначений. История обращений сохранится.'))return;
+ if(!me||!['superadmin','admin','manager'].includes(me.role)){
+  showToast('Недостаточно прав для удаления исполнителя.');return;
+ }
+ if(!confirm('Убрать исполнителя «'+name+'» из активного списка? История обращений сохранится.'))return;
  try{
   await api('/api/v1/admin/staff/'+encodeURIComponent(id),{method:'DELETE'});
-  $('staffMsg').textContent='Исполнитель деактивирован. История обращений сохранена.';
+  $('staffMsg').textContent='Исполнитель удалён из активного списка. История сохранена.';
   await loadStaff();
   await loadReports();
- }catch(e){
-  $('staffMsg').textContent='Не удалось деактивировать исполнителя: '+e.message;
- }
+ }catch(e){$('staffMsg').textContent='Не удалось удалить исполнителя: '+e.message;}
 }
 
 async function loadStaff(){
-
-
-
-staff=await api('/api/v1/admin/staff');
-
-
-
-$('staffList').innerHTML='';
-
-
-
-$('assignee').innerHTML='<option value="">Не назначен</option>';
-
-
-
-for(let s of staff.filter(x=>x.active)){
-
-
-
-let o=document.createElement('option');
-
-
-
-o.value=s.id;
-
-
-
-o.textContent=s.full_name+' — '+s.position;
-
-
-
-$('assignee').append(o)
-
-
-
-}
-
-
-
-for(let s of staff.filter(x=>x.active)){
- const d=document.createElement('div');
- d.className='listitem';
- d.style.display='flex';
- d.style.alignItems='center';
- d.style.justifyContent='space-between';
- d.style.gap='12px';
- const info=document.createElement('span');
- info.textContent=s.full_name+' · '+s.position+(s.department?' · '+s.department:'');
- d.append(info);
- if(me && ['superadmin','admin','manager'].includes(me.role)){
-  const remove=document.createElement('button');
-  remove.type='button';
-  remove.className='danger';
-  remove.textContent='Удалить';
-  remove.style.flex='0 0 auto';
-  remove.onclick=()=>deactivateStaff(s.id,s.full_name);
-  d.append(remove);
+ staff=await api('/api/v1/admin/staff');
+ const activeStaff=staff.filter(x=>x.active);
+ $('staffList').innerHTML='';
+ $('assignee').innerHTML='<option value="">Не назначен</option>';
+ for(const s of activeStaff){
+  const option=document.createElement('option');
+  option.value=s.id;
+  option.textContent=s.full_name+' — '+s.position;
+  $('assignee').append(option);
+  const item=document.createElement('div');
+  item.className='listitem';
+  item.style.display='flex';
+  item.style.alignItems='center';
+  item.style.justifyContent='space-between';
+  item.style.gap='12px';
+  const info=document.createElement('span');
+  info.textContent=s.full_name+' · '+s.position+(s.department?' · '+s.department:'');
+  item.append(info);
+  if(me&&['superadmin','admin','manager'].includes(me.role)){
+   const remove=document.createElement('button');
+   remove.type='button';
+   remove.className='danger';
+   remove.textContent='Удалить';
+   remove.onclick=()=>deactivateStaff(s.id,s.full_name);
+   item.append(remove);
+  }
+  $('staffList').append(item);
  }
- $('staffList').append(d);
+ if(!activeStaff.length)$('staffList').textContent='Активных исполнителей нет.';
 }
-
-
-
-}
-
-
-
-}
-
-
-
-
-
-
 
 function transferDepartmentAliases(name=''){
  const n=String(name||'').toLocaleLowerCase('ru').replace(/[ё]/g,'е').replace(/[.,]/g,' ').replace(/\s+/g,' ').trim();
@@ -3494,21 +3451,6 @@ value.select()
 
 
 
-async function deactivateAdminUser(id,username,name){
- if(!me || me.role!=='superadmin'){
-  $('userMsg').textContent='Удалять учётные записи может только суперадминистратор.';
-  return;
- }
- if(!confirm('Отключить и убрать из списка аккаунт «'+name+'» ('+username+')? Пользователь больше не сможет войти. История его действий сохранится. Суперадминистратор защищён от удаления.'))return;
- try{
-  const result=await api('/api/v1/admin/users/'+encodeURIComponent(id),{method:'DELETE'});
-  $('userMsg').textContent=result.message||'Аккаунт отключён. История действий сохранена.';
-  await loadUsers();
- }catch(e){
-  $('userMsg').textContent='Не удалось удалить аккаунт: '+e.message;
- }
-}
-
 async function loadUsers(){
 
 
@@ -3827,15 +3769,20 @@ await loadUsers()
 
 
 
-let removeUser=document.createElement('button');
-removeUser.className='danger';
-removeUser.type='button';
-removeUser.textContent='Удалить аккаунт';
-removeUser.onclick=()=>deactivateAdminUser(u.id,u.username,u.full_name||u.username);
-
-
-
-actions.append(save,reset,toggle,removeUser);
+let removeAccount=document.createElement('button');
+removeAccount.className='danger';
+removeAccount.textContent='Удалить аккаунт';
+removeAccount.onclick=async()=>{
+ if(!me||me.role!=='superadmin'){$('userMsg').textContent='Удалять аккаунты может только суперадминистратор.';return;}
+ if(u.role==='superadmin'){$('userMsg').textContent='Учётную запись SUPERADMIN удалить нельзя.';return;}
+ if(!confirm('Отключить аккаунт «'+u.username+'»? Вход будет запрещён, история действий сохранится.'))return;
+ try{
+  await api('/api/v1/admin/users/'+encodeURIComponent(u.id),{method:'DELETE'});
+  $('userMsg').textContent='Аккаунт отключён. История действий сохранена.';
+  await loadUsers();
+ }catch(e){$('userMsg').textContent='Не удалось удалить аккаунт: '+e.message;}
+};
+actions.append(save,reset,toggle,removeAccount);
 
 
 
