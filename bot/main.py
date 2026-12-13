@@ -154,6 +154,7 @@ TEXT: dict[str, dict[str, str]] = {
         "status_names": {"new": "Новое", "review": "На рассмотрении", "referred": "Направлено", "need_info": "Требуется информация", "closed": "Закрыто"},
         "categories": [
             ("Коррупция", "corruption"),
+            ("Злоупотребление служебным положением", "abuse"),
         ],
     },
     "ky": {
