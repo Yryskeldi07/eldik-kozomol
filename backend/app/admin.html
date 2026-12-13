@@ -2462,6 +2462,18 @@ async function loadArchive(){
  }catch(e){$('archiveFound').textContent='Не удалось загрузить архив: '+e.message;$('archiveRows').innerHTML='<tr><td colspan="9">Ошибка загрузки архива</td></tr>';}
 }
 
+async function deactivateStaff(id,name){
+ if(!confirm('Деактивировать исполнителя «'+name+'»? Он исчезнет из списка для новых назначений. История обращений сохранится.'))return;
+ try{
+  await api('/api/v1/admin/staff/'+encodeURIComponent(id),{method:'DELETE'});
+  $('staffMsg').textContent='Исполнитель деактивирован. История обращений сохранена.';
+  await loadStaff();
+  await loadReports();
+ }catch(e){
+  $('staffMsg').textContent='Не удалось деактивировать исполнителя: '+e.message;
+ }
+}
+
 async function loadStaff(){
 
 
@@ -2503,30 +2515,34 @@ $('assignee').append(o)
 
 
 for(let s of staff){
-
-
-
-let d=document.createElement('div');
-
-
-
-d.className='listitem';
-
-
-
-d.textContent=s.full_name+' · '+s.position+(s.department?' · '+s.department:'')+(s.active?'':' · неактивен');
-
-
-
-$('staffList').append(d)
-
-
-
+ const d=document.createElement('div');
+ d.className='listitem';
+ d.style.display='flex';
+ d.style.alignItems='center';
+ d.style.justifyContent='space-between';
+ d.style.gap='12px';
+ const info=document.createElement('span');
+ info.textContent=s.full_name+' · '+s.position+(s.department?' · '+s.department:'')+(s.active?'':' · неактивен');
+ d.append(info);
+ if(s.active && me && ['superadmin','admin','manager'].includes(me.role)){
+  const remove=document.createElement('button');
+  remove.type='button';
+  remove.className='danger';
+  remove.textContent='Удалить';
+  remove.style.flex='0 0 auto';
+  remove.onclick=()=>deactivateStaff(s.id,s.full_name);
+  d.append(remove);
+ }
+ $('staffList').append(d);
 }
 
 
 
 }
+
+
+
+
 
 
 
@@ -4257,7 +4273,7 @@ function refreshAnalytics(){
  $('anUnassigned').textContent=m.unassigned;$('anOverdue').textContent=m.overdue;
  const countBy=(key,keys)=>keys.map(([k,label])=>({label,value:rows.filter(r=>r[key]===k).length}));
  renderBars('analyticsStatuses',countBy('status',Object.entries(labels)));
- renderBars('analyticsCategories',Object.entries(cats).map(([k,label])=>({label,value:rows.filter(r=>r.category===k).length})));
+ renderBars('analyticsCategories',[['corruption','Коррупция'],['abuse','Злоупотребление служебным положением']].map(([k,label])=>({label,value:rows.filter(r=>r.category===k).length})));
  renderBars('analyticsPriorities',Object.entries(prio).map(([k,label])=>({label,value:rows.filter(r=>r.priority===k).length})));
 }
 function loadDeadlineCalendar(){

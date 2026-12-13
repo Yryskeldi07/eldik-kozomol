@@ -692,6 +692,17 @@ def staff_list(user:AdminUser=Depends(require_roles('viewer')),db:Session=Depend
 @app.post('/api/v1/admin/staff')
 def staff_create(p:StaffCreate,user:AdminUser=Depends(require_roles('manager')),db:Session=Depends(get_db)):
     s=Staff(**p.model_dump());db.add(s);db.commit();db.refresh(s);return {'id':s.id,'full_name':s.full_name,'position':s.position,'department':s.department,'active':s.active}
+@app.delete('/api/v1/admin/staff/{staff_id}')
+def staff_deactivate(staff_id:str,user:AdminUser=Depends(require_roles('manager')),db:Session=Depends(get_db)):
+    s=db.get(Staff,staff_id)
+    if not s:
+        raise HTTPException(404,'Исполнитель не найден')
+    if not s.active:
+        return {'ok':True,'active':False,'message':'Исполнитель уже деактивирован'}
+    # Soft-deactivation preserves historical assignments and report records.
+    s.active=False
+    db.commit()
+    return {'ok':True,'active':False,'message':'Исполнитель деактивирован'}
 @app.patch('/api/v1/admin/reports/{code}/assignment')
 def assign(code:str,p:AssignmentUpdate,user:AdminUser=Depends(require_roles('manager')),db:Session=Depends(get_db)):
     r=find_report(db,code)
